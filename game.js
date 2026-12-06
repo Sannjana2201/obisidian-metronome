@@ -4,6 +4,9 @@ const ctx = canvas.getContext('2d');
 const shardCountLabel = document.querySelector('#shard-count');
 const shardTotalLabel = document.querySelector('#shard-total');
 const shardNameLabel = document.querySelector('#shard-label');
+const crystalCountLabel = document.querySelector('#crystal-count');
+const crystalTotalLabel = document.querySelector('#crystal-total');
+const scoreCountLabel = document.querySelector('#score-count');
 const message = document.querySelector('#game-message');
 const messageText = document.querySelector('#message-text');
 const restartButton = document.querySelector('#restart-button');
@@ -50,6 +53,7 @@ const LEVELS = {
       { x: 805, y: 240, width: 92, height: 16 },
     ],
     shards: [{ x: 225, y: 365 }],
+    crystals: [{ x: 185, y: 378 }, { x: 470, y: 405 }, { x: 770, y: 282 }],
   },
   2: {
     label: 'LEVEL 2 · ECHOING CHAMBER',
@@ -70,6 +74,13 @@ const LEVELS = {
       { x: 685, y: 350, width: 92, height: 16, moving: true, baseX: 685, travel: 30, speed: 0.0018, phase: 2.1 },
     ],
     shards: [{ x: 185, y: 375 }, { x: 620, y: 265 }],
+    crystals: [
+      { x: 235, y: 388 },
+      { x: 360, y: 322 },
+      { x: 470, y: 353 },
+      { x: 665, y: 282 },
+      { x: 860, y: 368 },
+    ],
   },
 };
 
@@ -77,6 +88,7 @@ let currentLevelNumber = 1;
 let currentLevel = LEVELS[currentLevelNumber];
 let platforms = [];
 let startingShards = [];
+let startingCrystals = [];
 let timingPlatform;
 let timingTargetX = 0;
 let timingTolerance = currentLevel.timingTolerance;
@@ -113,6 +125,10 @@ const embers = Array.from({ length: 28 }, (_, index) => ({
 let player;
 let shards;
 let collectedShards;
+let crystals;
+let collectedCrystals;
+let score = 0;
+let levelStartScore = 0;
 let won;
 let gameStarted = false;
 let tutorialStep = 0;
@@ -158,20 +174,29 @@ function resetGame(startImmediately = false) {
   });
   updateTimingUI();
   shards = startingShards.map((shard) => ({ ...shard, collected: false }));
+  crystals = startingCrystals.map((crystal) => ({ ...crystal, collected: false }));
   collectedShards = 0;
+  collectedCrystals = 0;
+  score = levelStartScore;
   won = false;
   nextLevelButton.hidden = true;
   shardCountLabel.textContent = collectedShards;
   shardTotalLabel.textContent = startingShards.length;
+  crystalCountLabel.textContent = collectedCrystals;
+  crystalTotalLabel.textContent = startingCrystals.length;
+  scoreCountLabel.textContent = score.toLocaleString();
   messageText.textContent = currentLevel.startMessage;
   message.classList.remove('is-hidden');
 }
 
-function loadLevel(levelNumber, startImmediately = true) {
+function loadLevel(levelNumber, startImmediately = true, carryScore = false) {
+  if (!carryScore) score = 0;
+  levelStartScore = score;
   currentLevelNumber = levelNumber;
   currentLevel = LEVELS[levelNumber];
   platforms = currentLevel.platforms.map((platform) => ({ ...platform }));
   startingShards = currentLevel.shards.map((shard) => ({ ...shard }));
+  startingCrystals = currentLevel.crystals.map((crystal) => ({ ...crystal }));
   timingPlatform = platforms.find((platform) => platform.timingTarget);
   timingTargetX = timingPlatform.baseX + timingPlatform.width / 2
     + timingPlatform.travel * timingPlatform.targetOffset;
@@ -196,6 +221,22 @@ function updateMechanismControls() {
   mechanismStatus.classList.toggle('is-active', mechanismActive || carriageSwitchComplete);
   mechanismSlideButtons.forEach((button) => {
     button.disabled = !mechanismActive || (currentLevel.requiresCarriageSwitch && carriageSwitchComplete);
+  });
+}
+
+function collectCrystals() {
+  crystals.forEach((crystal) => {
+    const closeX = player.x + player.width > crystal.x - 10 && player.x < crystal.x + 10;
+    const closeY = player.y + player.height > crystal.y - 14 && player.y < crystal.y + 14;
+    if (!crystal.collected && closeX && closeY) {
+      crystal.collected = true;
+      collectedCrystals += 1;
+      score += 100;
+      crystalCountLabel.textContent = collectedCrystals;
+      scoreCountLabel.textContent = score.toLocaleString();
+      messageText.textContent = `Crystal collected! +100 points (${collectedCrystals}/${startingCrystals.length})`;
+      message.classList.remove('is-hidden');
+    }
   });
 }
 
@@ -425,6 +466,46 @@ function drawCrystalCluster(x, baseY, scale) {
     ctx.fill();
     ctx.restore();
   });
+  ctx.restore();
+}
+
+function drawCrystal(crystal, index) {
+  if (crystal.collected) return;
+  const pulse = 0.7 + Math.sin(elapsed * 0.006 + index * 1.8) * 0.2;
+  const bob = Math.sin(elapsed * 0.003 + index * 2.4) * 3;
+
+  ctx.save();
+  ctx.translate(crystal.x, crystal.y + bob);
+  ctx.rotate(Math.sin(elapsed * 0.002 + index) * 0.12);
+  ctx.beginPath();
+  ctx.arc(0, 0, 14 + pulse * 2, 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(129, 226, 255, ${0.22 + pulse * 0.16})`;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.shadowColor = '#72dfff';
+  ctx.shadowBlur = 12 + pulse * 8;
+  const gem = ctx.createLinearGradient(-8, -12, 8, 12);
+  gem.addColorStop(0, '#f2ffff');
+  gem.addColorStop(0.42, '#8eeaff');
+  gem.addColorStop(1, '#4e9fe0');
+  ctx.fillStyle = gem;
+  ctx.beginPath();
+  ctx.moveTo(0, -12);
+  ctx.lineTo(8, -4);
+  ctx.lineTo(5, 9);
+  ctx.lineTo(0, 13);
+  ctx.lineTo(-5, 9);
+  ctx.lineTo(-8, -4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.76)';
+  ctx.beginPath();
+  ctx.moveTo(0, -9);
+  ctx.lineTo(-2, 4);
+  ctx.lineTo(-5, -4);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 }
 
@@ -922,6 +1003,7 @@ function movePlayer(frameScale) {
   }
 
   collectShards();
+  collectCrystals();
   checkExit();
   updateTutorial();
 }
@@ -980,6 +1062,7 @@ function drawFrame(timestamp) {
   drawPlatforms();
   drawExit();
   shards.forEach(drawShard);
+  crystals.forEach(drawCrystal);
   drawPlayer();
   if (won) drawWinScreen();
 
@@ -1032,7 +1115,7 @@ mechanismSlideButtons.forEach((button) => {
 });
 
 restartButton.addEventListener('click', () => resetGame(true));
-nextLevelButton.addEventListener('click', () => loadLevel(2, true));
+nextLevelButton.addEventListener('click', () => loadLevel(2, true, true));
 startGameButton.addEventListener('click', startGame);
 
 loadLevel(1, false);

@@ -255,6 +255,13 @@ button {
   font-size: 12px;
 }
 
+.stat-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
 .stat-label {
   color: var(--muted);
   font-size: 10px;
@@ -268,6 +275,21 @@ button {
 .shard-count > span:first-child {
   color: #c3a6ff;
   font-size: 14px;
+}
+
+.crystal-count {
+  color: #c9f4ff;
+}
+
+.crystal-count > span:first-child {
+  color: #83dff5;
+  font-size: 14px;
+}
+
+.score-count {
+  min-width: 34px;
+  color: #ffe6a1;
+  text-align: right;
 }
 
 .game-card {
@@ -727,7 +749,20 @@ canvas {
   }
 
   .game-header {
+    flex-wrap: wrap;
+    row-gap: 10px;
     margin-bottom: 19px;
+  }
+
+  .game-stats {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 10px;
+  }
+
+  .stat-group {
+    gap: 4px;
   }
 
   .brand {
@@ -746,9 +781,7 @@ canvas {
   }
 
   .stat-label {
-    max-width: 54px;
-    font-size: 8px;
-    line-height: 1.4;
+    font-size: 7px;
   }
 
   .scene-heading {

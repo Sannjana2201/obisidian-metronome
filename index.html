@@ -13,7 +13,7 @@
       <div class="instruction-card">
         <p class="instruction-eyebrow"><span aria-hidden="true">✦</span> VITRIC ADVENTURE</p>
         <h2 id="instructions-title">Ready for the cavern?</h2>
-        <p class="instruction-intro">Learn to jump, time the switch, and find the glowing exit.</p>
+        <p class="instruction-intro">Collect glowing crystals for points, find the glass shards, and solve each level's switches to open the exit.</p>
 
         <div class="instructions-grid">
           <section class="instruction-group" aria-labelledby="laptop-instructions">
@@ -33,7 +33,7 @@
           </section>
         </div>
 
-        <p class="instruction-goal"><span aria-hidden="true">◆</span> Find the shard and activate the timing switch to open the exit.</p>
+        <p class="instruction-goal"><span aria-hidden="true">◆</span> Each glowing crystal earns 100 points. Collect the shards and activate the switches to open the exit.</p>
         <button class="start-button" id="start-game" type="button" autofocus>Start adventure <span aria-hidden="true">→</span></button>
       </div>
     </section>
@@ -44,8 +44,18 @@
         <span>VITRIC <strong>ADVENTURE</strong></span>
       </a>
       <div class="game-stats" aria-live="polite">
-        <span class="stat-label" id="shard-label">GLASS SHARD</span>
-        <span class="shard-count"><span aria-hidden="true">◆</span> <span id="shard-count">0</span> / <span id="shard-total">1</span></span>
+        <div class="stat-group">
+          <span class="stat-label" id="shard-label">GLASS SHARD</span>
+          <span class="shard-count"><span aria-hidden="true">◆</span> <span id="shard-count">0</span> / <span id="shard-total">1</span></span>
+        </div>
+        <div class="stat-group">
+          <span class="stat-label">CRYSTALS</span>
+          <span class="crystal-count"><span aria-hidden="true">✦</span> <span id="crystal-count">0</span> / <span id="crystal-total">3</span></span>
+        </div>
+        <div class="stat-group">
+          <span class="stat-label">SCORE</span>
+          <span class="score-count" id="score-count">0</span>
+        </div>
       </div>
     </header>
 
@@ -63,7 +73,7 @@
         </div>
       </div>
       <div class="canvas-wrap">
-        <canvas id="game-canvas" width="960" height="540" aria-label="Level 1 tutorial with stationary platforms, a swinging crystal pendulum, one timing switch and an exit. Move with A and D, arrow keys, or touch controls. Jump with W, up, or space. Press F or activate the switch when the moving platform reaches its target. Find the shard and reach the exit.">
+        <canvas id="game-canvas" width="960" height="540" aria-label="A platform puzzle with glowing crystal collectibles, glass shards, switches and an exit. Collect crystals for points, then solve the level objectives and reach the exit.">
           Your browser does not support HTML Canvas.
         </canvas>
         <div class="game-message" id="game-message" role="status" aria-live="polite">
