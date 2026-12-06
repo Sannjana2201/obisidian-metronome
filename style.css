@@ -628,6 +628,97 @@ body.instructions-open {
   transform: translateY(0);
 }
 
+.lose-screen {
+  position: fixed;
+  z-index: 22;
+  inset: 0;
+  display: grid;
+  overflow-y: auto;
+  place-items: center;
+  padding: 22px;
+  background: rgba(11, 10, 17, 0.87);
+  backdrop-filter: blur(12px);
+}
+
+.lose-screen[hidden] {
+  display: none;
+}
+
+.lose-card {
+  width: min(390px, 100%);
+  padding: 30px;
+  border: 1px solid #72545a;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(164, 87, 100, 0.2), transparent 60%),
+    #1b1922;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.56);
+  text-align: center;
+  animation: menu-reveal 260ms ease both;
+}
+
+.lose-card .instruction-eyebrow {
+  color: #e4a6a8;
+}
+
+.lose-card h2 {
+  margin: 0;
+  color: #f7eff2;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(24px, 6vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+
+.lose-message {
+  margin: 10px 0 22px;
+  color: #bcb4bd;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.lose-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.lose-retry-button,
+.lose-menu-button {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid #53414b;
+  border-radius: 8px;
+  background: #26222b;
+  color: #e8dfe5;
+  cursor: pointer;
+  font-size: 12px;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.lose-retry-button {
+  border-color: #9c6871;
+  background: linear-gradient(110deg, #714b59, #503a4c);
+  color: #fff;
+  font-weight: 700;
+}
+
+.lose-retry-button span {
+  margin-left: 7px;
+  color: #f3c9c7;
+  font-size: 16px;
+  vertical-align: -1px;
+}
+
+.lose-retry-button:hover,
+.lose-menu-button:hover,
+.lose-retry-button:focus-visible,
+.lose-menu-button:focus-visible {
+  transform: translateY(-1px);
+  border-color: #d38c92;
+  outline: 2px solid rgba(226, 160, 165, 0.55);
+  outline-offset: 2px;
+}
+
 @keyframes menu-reveal {
   from {
     transform: translateY(8px);
@@ -1450,6 +1541,10 @@ canvas {
 
   .win-card {
     padding: 26px 20px;
+  }
+
+  .lose-card {
+    padding: 24px 20px;
   }
 
   .game-message {

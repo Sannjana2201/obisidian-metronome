@@ -24,6 +24,9 @@ const winCrystalCount = document.querySelector('#win-crystal-count');
 const winCrystalTotal = document.querySelector('#win-crystal-total');
 const winScoreCount = document.querySelector('#win-score-count');
 const continueButton = document.querySelector('#continue-game');
+const loseScreen = document.querySelector('#lose-screen');
+const tryAgainButton = document.querySelector('#try-again');
+const loseMainMenuButton = document.querySelector('#lose-main-menu');
 const levelLabel = document.querySelector('#level-label');
 const levelTitle = document.querySelector('#level-title');
 const touchButtons = document.querySelectorAll('.touch-button');
@@ -179,6 +182,7 @@ let collectedCrystals;
 let score = 0;
 let levelStartScore = 0;
 let won;
+let lost = false;
 let gameStarted = false;
 let selectedLevelNumber = 1;
 let soundEnabled = true;
@@ -344,6 +348,7 @@ function resetGame(startImmediately = false) {
   instructionScreen.hidden = startImmediately;
   pauseScreen.hidden = true;
   winScreen.hidden = true;
+  loseScreen.hidden = true;
   pauseButton.hidden = !startImmediately;
   document.body.classList.toggle('instructions-open', !startImmediately);
   keys.clear();
@@ -386,6 +391,7 @@ function resetGame(startImmediately = false) {
   collectedCrystals = 0;
   score = levelStartScore;
   won = false;
+  lost = false;
   shardCountLabel.textContent = collectedShards;
   shardTotalLabel.textContent = startingShards.length;
   crystalCountLabel.textContent = collectedCrystals;
@@ -455,7 +461,7 @@ function startGame() {
 }
 
 function pauseGame() {
-  if (!gameStarted || gamePaused || won) return;
+  if (!gameStarted || gamePaused || won || lost) return;
   gamePaused = true;
   keys.clear();
   touchButtons.forEach((button) => button.classList.remove('is-pressed'));
@@ -516,6 +522,22 @@ function continueFromWin() {
     return;
   }
   returnToMainMenu();
+}
+
+function showLoseScreen() {
+  if (lost || won) return;
+  lost = true;
+  pauseButton.hidden = true;
+  keys.clear();
+  touchButtons.forEach((button) => button.classList.remove('is-pressed'));
+  stopMusic();
+  if (masterGain && audioContext && audioContext.state !== 'closed') {
+    masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.015);
+  }
+  message.classList.add('is-hidden');
+  loseScreen.hidden = false;
+  tryAgainButton.focus();
+  stopGameFrame();
 }
 
 function ensureGameFrame() {
@@ -687,7 +709,7 @@ function drawBackground() {
     ctx.fillStyle = `rgba(255, 174, 126, ${flicker})`;
     ctx.arc(ember.x, ember.y, ember.radius, 0, Math.PI * 2);
     ctx.fill();
-    if (gameStarted && !gamePaused && !won) {
+    if (gameStarted && !gamePaused && !won && !lost) {
       ember.y -= ember.speed;
       ember.x += Math.sin(elapsed * 0.0007 + ember.phase) * 0.12;
       if (ember.y < 75) {
@@ -1224,7 +1246,7 @@ function drawPlayer() {
 }
 
 function movePlayer(frameScale) {
-  if (won) return;
+  if (won || lost) return;
 
   const previousX = player.x;
   if (player.grounded && player.platform && player.platform.moving) {
@@ -1269,12 +1291,9 @@ function movePlayer(frameScale) {
     }
   }
 
-  if (player.y > HEIGHT + 60) {
-    player.x = 55;
-    player.y = FLOOR_Y - player.height;
-    player.velocityY = 0;
-    player.grounded = true;
-    player.platform = platforms[0];
+  if (player.y > HEIGHT) {
+    showLoseScreen();
+    return;
   }
 
   collectShards();
@@ -1335,7 +1354,7 @@ function drawFrame(timestamp) {
   frameRequestId = null;
   const delta = Math.min(timestamp - lastTime || 16, 32);
   lastTime = timestamp;
-  if (gameStarted && !gamePaused && !won) {
+  if (gameStarted && !gamePaused && !won && !lost) {
     elapsed += delta;
     updatePlatforms();
     updateTimingUI();
@@ -1351,7 +1370,7 @@ function drawFrame(timestamp) {
   crystals.forEach(drawCrystal);
   drawPlayer();
 
-  if (!gamePaused && !won) ensureGameFrame();
+  if (!gamePaused && !won && !lost) ensureGameFrame();
 }
 
 window.addEventListener('keydown', (event) => {
@@ -1362,7 +1381,7 @@ window.addEventListener('keydown', (event) => {
     else pauseGame();
     return;
   }
-  if (!gameStarted || gamePaused || won) return;
+  if (!gameStarted || gamePaused || won || lost) return;
   if (key === 'e' && !event.repeat) {
     setMechanismActive(!mechanismActive);
     return;
@@ -1412,6 +1431,8 @@ resumeButton.addEventListener('click', resumeGame);
 pausedRestartButton.addEventListener('click', restartCurrentLevel);
 mainMenuButton.addEventListener('click', returnToMainMenu);
 continueButton.addEventListener('click', continueFromWin);
+tryAgainButton.addEventListener('click', restartCurrentLevel);
+loseMainMenuButton.addEventListener('click', returnToMainMenu);
 playButton.addEventListener('click', startGame);
 showInstructionsButton.addEventListener('click', () => showMenuView('menu-instructions-view'));
 showLevelsButton.addEventListener('click', () => showMenuView('menu-levels-view'));
