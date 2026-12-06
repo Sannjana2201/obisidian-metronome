@@ -24,6 +24,16 @@ const platforms = [
   { x: 805, y: 240, width: 92, height: 16, moving: true, baseX: 805, travel: 30, speed: 0.0013, phase: 2.1 },
 ];
 
+const pendulum = {
+  pivotX: 625,
+  pivotY: 72,
+  length: 148,
+  angle: 0.58,
+  angularVelocity: 0.1,
+  gravity: 1100,
+  damping: 0.08,
+};
+
 const startingShards = [
   { x: 225, y: 365 },
   { x: 430, y: 300 },
@@ -47,6 +57,8 @@ let lastTime = 0;
 let elapsed = 0;
 
 function resetGame() {
+  pendulum.angle = 0.58;
+  pendulum.angularVelocity = 0.1;
   player = {
     x: 55,
     y: FLOOR_Y - 40,
@@ -281,6 +293,85 @@ function updatePlatforms() {
     platform.x = platform.baseX + Math.sin(elapsed * platform.speed + platform.phase) * platform.travel;
     platform.deltaX = platform.x - previousX;
   });
+}
+
+function updatePendulum(delta) {
+  const steps = Math.max(1, Math.ceil(delta / 16.667));
+  const step = delta / 1000 / steps;
+
+  for (let index = 0; index < steps; index += 1) {
+    const angularAcceleration = -(pendulum.gravity / pendulum.length) * Math.sin(pendulum.angle)
+      - pendulum.damping * pendulum.angularVelocity;
+    pendulum.angularVelocity += angularAcceleration * step;
+    pendulum.angle += pendulum.angularVelocity * step;
+  }
+}
+
+function drawPendulum() {
+  const weightX = pendulum.pivotX + Math.sin(pendulum.angle) * pendulum.length;
+  const weightY = pendulum.pivotY + Math.cos(pendulum.angle) * pendulum.length;
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.shadowColor = '#79dcff';
+  ctx.shadowBlur = 13;
+  ctx.strokeStyle = 'rgba(107, 218, 255, 0.72)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(pendulum.pivotX, pendulum.pivotY);
+  ctx.lineTo(weightX, weightY - 5);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(219, 251, 255, 0.8)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pendulum.pivotX, pendulum.pivotY);
+  ctx.lineTo(weightX, weightY - 5);
+  ctx.stroke();
+
+  ctx.fillStyle = '#6e5f87';
+  ctx.beginPath();
+  ctx.roundRect(pendulum.pivotX - 18, pendulum.pivotY - 7, 36, 12, 4, 4);
+  ctx.fill();
+  ctx.fillStyle = '#b7a1e5';
+  ctx.beginPath();
+  ctx.arc(pendulum.pivotX, pendulum.pivotY, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const glow = ctx.createRadialGradient(weightX, weightY + 8, 2, weightX, weightY + 8, 43);
+  glow.addColorStop(0, 'rgba(108, 218, 255, 0.34)');
+  glow.addColorStop(1, 'rgba(75, 156, 255, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(weightX - 43, weightY - 35, 86, 86);
+
+  ctx.translate(weightX, weightY);
+  ctx.rotate(Math.sin(elapsed * 0.0018) * 0.08);
+  ctx.shadowColor = '#74dfff';
+  ctx.shadowBlur = 20;
+  const crystal = ctx.createLinearGradient(-13, -2, 13, 27);
+  crystal.addColorStop(0, '#d6fbff');
+  crystal.addColorStop(0.38, '#70d7f4');
+  crystal.addColorStop(1, '#596bd0');
+  ctx.fillStyle = crystal;
+  ctx.beginPath();
+  ctx.moveTo(0, -8);
+  ctx.lineTo(12, 1);
+  ctx.lineTo(8, 20);
+  ctx.lineTo(0, 29);
+  ctx.lineTo(-8, 20);
+  ctx.lineTo(-12, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(241, 255, 255, 0.78)';
+  ctx.beginPath();
+  ctx.moveTo(0, -5);
+  ctx.lineTo(3, 5);
+  ctx.lineTo(0, 20);
+  ctx.lineTo(-3, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
 function findLandingPlatform(previousX, previousBottom, currentX, currentBottom) {
@@ -544,9 +635,11 @@ function drawFrame(timestamp) {
   lastTime = timestamp;
   elapsed += delta;
   updatePlatforms();
+  updatePendulum(delta);
   movePlayer(delta / 16.667);
 
   drawBackground();
+  drawPendulum();
   drawPlatforms();
   drawExit();
   shards.forEach(drawShard);
