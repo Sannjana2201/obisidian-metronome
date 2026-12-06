@@ -13,7 +13,7 @@
       <div class="instruction-card">
         <p class="instruction-eyebrow"><span aria-hidden="true">✦</span> VITRIC ADVENTURE</p>
         <h2 id="instructions-title">Ready for the cavern?</h2>
-        <p class="instruction-intro">Collect the glass shards, solve the timing puzzle, and reach the glowing exit.</p>
+        <p class="instruction-intro">Learn to jump, time the switch, and find the glowing exit.</p>
 
         <div class="instructions-grid">
           <section class="instruction-group" aria-labelledby="laptop-instructions">
@@ -33,7 +33,7 @@
           </section>
         </div>
 
-        <p class="instruction-goal"><span aria-hidden="true">◆</span> Collect all 3 shards and activate the timing switch to open the exit.</p>
+        <p class="instruction-goal"><span aria-hidden="true">◆</span> Find the shard and activate the timing switch to open the exit.</p>
         <button class="start-button" id="start-game" type="button" autofocus>Start adventure <span aria-hidden="true">→</span></button>
       </div>
     </section>
@@ -44,34 +44,34 @@
         <span>VITRIC <strong>ADVENTURE</strong></span>
       </a>
       <div class="game-stats" aria-live="polite">
-        <span class="stat-label">GLASS SHARDS</span>
-        <span class="shard-count"><span aria-hidden="true">◆</span> <span id="shard-count">0</span> / 3</span>
+        <span class="stat-label">GLASS SHARD</span>
+        <span class="shard-count"><span aria-hidden="true">◆</span> <span id="shard-count">0</span> / 1</span>
       </div>
     </header>
 
     <section class="game-card" aria-label="Vitric Adventure game">
       <div class="scene-heading">
         <div>
-          <p class="eyebrow">THE OBSIDIAN CAVERN</p>
-          <h1>Find your way through the glass.</h1>
+          <p class="eyebrow">LEVEL 1 · TUTORIAL</p>
+          <h1>Your first steps through the cavern.</h1>
         </div>
         <button class="restart-button" id="restart-button" type="button" aria-label="Restart game">
           <span aria-hidden="true">↻</span> Restart
         </button>
       </div>
       <div class="canvas-wrap">
-        <canvas id="game-canvas" width="960" height="540" aria-label="Platform puzzle with a swinging crystal pendulum. Move with A and D, arrow keys, or touch controls. Jump with W, up, or space. Press F or activate the timing switch when the lower moving platform reaches its glowing target. Press E to activate the pendulum track and slide the crystal. Collect three shards and reach the exit.">
+        <canvas id="game-canvas" width="960" height="540" aria-label="Level 1 tutorial with stationary platforms, a swinging crystal pendulum, one timing switch and an exit. Move with A and D, arrow keys, or touch controls. Jump with W, up, or space. Press F or activate the switch when the moving platform reaches its target. Find the shard and reach the exit.">
           Your browser does not support HTML Canvas.
         </canvas>
         <div class="game-message" id="game-message" role="status" aria-live="polite">
           <span class="message-icon" aria-hidden="true">✦</span>
-          <span id="message-text">Collect all 3 shards and find the exit.</span>
+          <span id="message-text">Step 1: Move right and jump onto the first ledge.</span>
         </div>
       </div>
       <section class="timing-panel" aria-label="Moving platform timing switch">
         <div class="timing-copy">
           <span class="timing-label">ANCIENT TIMING SWITCH</span>
-          <p>Activate when the lower platform lines up with the glowing marker.</p>
+          <p>Activate when the moving platform lines up with the glowing marker.</p>
         </div>
         <div class="timing-actions">
           <span class="timing-status" id="timing-status" aria-live="polite">Waiting for the marker</span>

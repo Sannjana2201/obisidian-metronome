@@ -30,7 +30,7 @@ const platforms = [
   { x: 545, y: 400, width: 145, height: 18 },
   { x: 715, y: 315, width: 130, height: 18 },
   { x: 430, y: 430, width: 90, height: 16, moving: true, timingTarget: true, baseX: 430, travel: 40, speed: 0.0008, phase: 0.7 },
-  { x: 805, y: 240, width: 92, height: 16, moving: true, baseX: 805, travel: 30, speed: 0.0015, phase: 2.1 },
+  { x: 805, y: 240, width: 92, height: 16 },
 ];
 
 const timingPlatform = platforms.find((platform) => platform.timingTarget);
@@ -57,8 +57,6 @@ let timingFeedbackUntil = 0;
 
 const startingShards = [
   { x: 225, y: 365 },
-  { x: 430, y: 300 },
-  { x: 765, y: 280 },
 ];
 
 const keys = new Set();
@@ -75,11 +73,13 @@ let shards;
 let collectedShards;
 let won;
 let gameStarted = false;
+let tutorialStep = 0;
 let lastTime = 0;
 let elapsed = 0;
 
 function resetGame(startImmediately = false) {
   gameStarted = startImmediately;
+  tutorialStep = 0;
   instructionScreen.hidden = startImmediately;
   document.body.classList.toggle('instructions-open', !startImmediately);
   keys.clear();
@@ -115,7 +115,7 @@ function resetGame(startImmediately = false) {
   collectedShards = 0;
   won = false;
   shardCountLabel.textContent = collectedShards;
-  messageText.textContent = 'Collect all 3 shards and find the exit.';
+  messageText.textContent = 'Step 1: Move right and jump onto the first ledge.';
   message.classList.remove('is-hidden');
 }
 
@@ -190,6 +190,28 @@ function activateTimingSwitch() {
   }
 
   updateTimingUI();
+}
+
+function updateTutorial() {
+  if (!gameStarted || won) return;
+
+  if (tutorialStep === 0 && player.platform === platforms[1]) {
+    tutorialStep = 1;
+    messageText.textContent = 'Step 2: Collect the glowing shard just ahead.';
+    message.classList.remove('is-hidden');
+  }
+
+  if (tutorialStep < 2 && collectedShards > 0) {
+    tutorialStep = 2;
+    messageText.textContent = 'Step 3: Watch the gold marker. Press F when the moving platform turns green.';
+    message.classList.remove('is-hidden');
+  }
+
+  if (tutorialStep === 2 && timingPuzzleComplete) {
+    tutorialStep = 3;
+    messageText.textContent = 'Final step: Follow the platforms to the glowing exit.';
+    message.classList.remove('is-hidden');
+  }
 }
 
 function drawBackground() {
@@ -781,6 +803,7 @@ function movePlayer(frameScale) {
 
   collectShards();
   checkExit();
+  updateTutorial();
 }
 
 function collectShards() {
@@ -792,7 +815,7 @@ function collectShards() {
       collectedShards += 1;
       shardCountLabel.textContent = collectedShards;
       messageText.textContent = collectedShards === startingShards.length
-        ? 'All shards found — the exit is open!'
+        ? 'Shard found — watch for the timing platform!'
         : 'A glass shard found!';
       message.classList.remove('is-hidden');
     }
@@ -807,7 +830,7 @@ function checkExit() {
     messageText.textContent = 'The cavern is behind you.';
     message.classList.remove('is-hidden');
   } else if (touchingExit && collectedShards < startingShards.length) {
-    messageText.textContent = 'The exit needs all 3 glass shards.';
+    messageText.textContent = 'Find the glowing shard before leaving.';
     message.classList.remove('is-hidden');
   } else if (touchingExit && !timingPuzzleComplete) {
     messageText.textContent = 'The exit needs the timing switch.';
