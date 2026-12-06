@@ -7,6 +7,8 @@ const shardNameLabel = document.querySelector('#shard-label');
 const crystalCountLabel = document.querySelector('#crystal-count');
 const crystalTotalLabel = document.querySelector('#crystal-total');
 const scoreCountLabel = document.querySelector('#score-count');
+const soundToggle = document.querySelector('#sound-toggle');
+const soundToggleLabel = document.querySelector('#sound-toggle-label');
 const message = document.querySelector('#game-message');
 const messageText = document.querySelector('#message-text');
 const restartButton = document.querySelector('#restart-button');
@@ -32,6 +34,31 @@ const FLOOR_Y = 480;
 const GRAVITY = 0.55;
 const MOVE_SPEED = 3.2;
 const JUMP_SPEED = -11.8;
+
+const SOUND_EFFECTS = {
+  click: [{ from: 680, to: 820, duration: 0.05, volume: 0.1 }],
+  jump: [{ from: 260, to: 470, duration: 0.16, volume: 0.18, waveform: 'triangle' }],
+  crystal: [
+    { from: 650, to: 900, duration: 0.14, volume: 0.17 },
+    { from: 900, to: 1220, duration: 0.2, volume: 0.14, delay: 0.075 },
+  ],
+  switch: [
+    { from: 390, to: 560, duration: 0.14, volume: 0.16 },
+    { from: 560, to: 820, duration: 0.2, volume: 0.14, delay: 0.09 },
+  ],
+  levelComplete: [
+    { from: 523, to: 659, duration: 0.22, volume: 0.16 },
+    { from: 659, to: 784, duration: 0.24, volume: 0.16, delay: 0.16 },
+    { from: 784, to: 1047, duration: 0.4, volume: 0.18, delay: 0.33 },
+  ],
+};
+
+const MUSIC_CHORDS = [
+  [196, 293.66, 392],
+  [174.61, 261.63, 349.23],
+  [164.81, 246.94, 329.63],
+  [174.61, 261.63, 392],
+];
 
 const LEVELS = {
   1: {
@@ -136,9 +163,128 @@ let score = 0;
 let levelStartScore = 0;
 let won;
 let gameStarted = false;
+let soundEnabled = true;
+let audioContext;
+let masterGain;
+let musicTimer = null;
+let musicStep = 0;
 let tutorialStep = 0;
 let lastTime = 0;
 let elapsed = 0;
+
+function updateSoundControl() {
+  soundToggle.setAttribute('aria-pressed', String(soundEnabled));
+  soundToggle.setAttribute('aria-label', soundEnabled ? 'Turn sound off' : 'Turn sound on');
+  soundToggleLabel.textContent = soundEnabled ? 'Sound on' : 'Sound off';
+}
+
+function stopMusic() {
+  if (musicTimer === null) return;
+  window.clearInterval(musicTimer);
+  musicTimer = null;
+}
+
+function markAudioUnavailable() {
+  soundEnabled = false;
+  stopMusic();
+  if (masterGain && audioContext && audioContext.state !== 'closed') {
+    masterGain.gain.value = 0;
+  }
+  soundToggle.disabled = true;
+  soundToggle.setAttribute('aria-pressed', 'false');
+  soundToggle.setAttribute('aria-label', 'Sound unavailable in this browser');
+  soundToggleLabel.textContent = 'Sound unavailable';
+}
+
+function ensureAudioContext() {
+  if (audioContext) return true;
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) {
+    markAudioUnavailable();
+    return false;
+  }
+
+  audioContext = new AudioContextConstructor();
+  masterGain = audioContext.createGain();
+  masterGain.gain.value = 0.28;
+  masterGain.connect(audioContext.destination);
+  return true;
+}
+
+function runWithAudio(callback) {
+  if (!soundEnabled || !ensureAudioContext()) return;
+  if (audioContext.state !== 'running') {
+    audioContext.resume().then(() => {
+      if (soundEnabled) callback();
+    }).catch(markAudioUnavailable);
+    return;
+  }
+  callback();
+}
+
+function playTone({ from, to, duration, volume, waveform = 'sine', delay = 0 }) {
+  if (!audioContext || !masterGain || !soundEnabled) return;
+  const startTime = audioContext.currentTime + delay;
+  const oscillator = audioContext.createOscillator();
+  const envelope = audioContext.createGain();
+  oscillator.type = waveform;
+  oscillator.frequency.setValueAtTime(from, startTime);
+  oscillator.frequency.exponentialRampToValueAtTime(to, startTime + duration * 0.75);
+  envelope.gain.setValueAtTime(0.0001, startTime);
+  envelope.gain.linearRampToValueAtTime(volume, startTime + Math.min(0.025, duration / 4));
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+  oscillator.connect(envelope);
+  envelope.connect(masterGain);
+  oscillator.start(startTime);
+  oscillator.stop(startTime + duration + 0.02);
+}
+
+function playSoundEffect(effectName) {
+  if (!soundEnabled) return;
+  runWithAudio(() => SOUND_EFFECTS[effectName].forEach(playTone));
+}
+
+function playMusicChord() {
+  if (!soundEnabled) return;
+  const chord = MUSIC_CHORDS[musicStep % MUSIC_CHORDS.length];
+  chord.forEach((frequency, index) => {
+    playTone({
+      from: frequency,
+      to: frequency,
+      duration: 1.65,
+      volume: index === 0 ? 0.07 : 0.035,
+      delay: index * 0.025,
+    });
+  });
+  musicStep += 1;
+}
+
+function startMusic() {
+  if (!soundEnabled || musicTimer !== null) return;
+  runWithAudio(() => {
+    if (!soundEnabled || !gameStarted || musicTimer !== null) return;
+    playMusicChord();
+    musicTimer = window.setInterval(playMusicChord, 1700);
+  });
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  updateSoundControl();
+  if (!soundEnabled) {
+    stopMusic();
+    if (masterGain && audioContext && audioContext.state !== 'closed') {
+      masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.015);
+    }
+    return;
+  }
+
+  runWithAudio(() => {
+    masterGain.gain.setTargetAtTime(0.28, audioContext.currentTime, 0.015);
+    playSoundEffect('click');
+    startMusic();
+  });
+}
 
 function resetGame(startImmediately = false) {
   gameStarted = startImmediately;
@@ -237,6 +383,7 @@ function collectCrystals() {
       crystal.collected = true;
       collectedCrystals += 1;
       score += 100;
+      playSoundEffect('crystal');
       crystalCountLabel.textContent = collectedCrystals;
       scoreCountLabel.textContent = score.toLocaleString();
       messageText.textContent = `Crystal collected! +100 points (${collectedCrystals}/${startingCrystals.length})`;
@@ -249,11 +396,14 @@ function startGame() {
   gameStarted = true;
   instructionScreen.hidden = true;
   document.body.classList.remove('instructions-open');
+  startMusic();
 }
 
 function setMechanismActive(active) {
+  const wasActive = mechanismActive;
   mechanismActive = active;
   updateMechanismControls();
+  if (active && !wasActive) playSoundEffect('switch');
 }
 
 function slidePendulum(direction) {
@@ -300,6 +450,7 @@ function activateTimingSwitch() {
   if (isTimingPlatformInRange()) {
     timingPuzzleComplete = true;
     timingFeedback = '';
+    playSoundEffect('switch');
     messageText.textContent = currentLevel.requiresCarriageSwitch
       ? 'Switch 1 set — activate and align the pendulum for Switch 2!'
       : 'Timing switch activated — the exit is powered!';
@@ -673,6 +824,7 @@ function updatePendulum(delta) {
     && Math.abs(pendulum.pivotX - pendulum.switchTargetX) < 1) {
     carriageSwitchComplete = true;
     updateMechanismControls();
+    playSoundEffect('switch');
     messageText.textContent = 'Switch 2 aligned — the pendulum mechanism is set!';
     message.classList.remove('is-hidden');
   }
@@ -976,6 +1128,7 @@ function movePlayer(frameScale) {
     player.velocityY = JUMP_SPEED;
     player.grounded = false;
     player.platform = null;
+    playSoundEffect('jump');
   }
   player.jumpKeyWasDown = jumpKeyDown;
 
@@ -1036,6 +1189,7 @@ function checkExit() {
   if (touchingExit && collectedShards === startingShards.length && allSwitchesActivated()) {
     won = true;
     nextLevelButton.hidden = currentLevelNumber !== 1;
+    playSoundEffect('levelComplete');
     messageText.textContent = currentLevelNumber === 1 ? 'Level 1 complete!' : 'Level 2 complete!';
     message.classList.remove('is-hidden');
   } else if (touchingExit && collectedShards < startingShards.length) {
@@ -1123,6 +1277,11 @@ mechanismSlideButtons.forEach((button) => {
 restartButton.addEventListener('click', () => resetGame(true));
 nextLevelButton.addEventListener('click', () => loadLevel(2, true, true));
 startGameButton.addEventListener('click', startGame);
+soundToggle.addEventListener('click', toggleSound);
+document.querySelectorAll('button').forEach((button) => {
+  if (button !== soundToggle) button.addEventListener('click', () => playSoundEffect('click'));
+});
 
+updateSoundControl();
 loadLevel(1, false);
 requestAnimationFrame(drawFrame);

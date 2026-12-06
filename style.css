@@ -292,6 +292,41 @@ button {
   text-align: right;
 }
 
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border: 1px solid #494456;
+  border-radius: 7px;
+  background: #211f2b;
+  color: #d8d0eb;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.sound-toggle > span:first-child {
+  color: #b6a4ff;
+  font-size: 14px;
+}
+
+.sound-toggle:hover,
+.sound-toggle:focus-visible {
+  border-color: #9c83d0;
+  outline: none;
+}
+
+.sound-toggle[aria-pressed="false"] {
+  color: #a7a3b0;
+}
+
+.sound-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .game-card {
   overflow: hidden;
   border: 1px solid #2b2935;
@@ -755,6 +790,7 @@ canvas {
   }
 
   .game-stats {
+    flex-wrap: wrap;
     width: 100%;
     justify-content: space-between;
     gap: 8px;
@@ -778,6 +814,13 @@ canvas {
   .game-stats {
     gap: 7px;
     font-size: 11px;
+  }
+
+  .sound-toggle {
+    margin-left: auto;
+    gap: 4px;
+    padding: 6px 7px;
+    font-size: 9px;
   }
 
   .stat-label {
