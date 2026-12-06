@@ -47,13 +47,68 @@ const playButton = document.querySelector('#play-game');
 const showInstructionsButton = document.querySelector('#show-instructions');
 const showLevelsButton = document.querySelector('#show-levels');
 const showSettingsButton = document.querySelector('#show-settings');
+const gameShell = document.querySelector('.game-shell');
+const fullscreenButton = document.querySelector('#fullscreen-button');
+const fullscreenLabel = fullscreenButton.querySelector('.fullscreen-label');
 
-const WIDTH = canvas.width;
-const HEIGHT = canvas.height;
+const WIDTH = 960;
+const HEIGHT = 540;
 const FLOOR_Y = 480;
 const GRAVITY = 0.55;
 const MOVE_SPEED = 3.2;
 const JUMP_SPEED = -11.8;
+
+let canvasPixelRatio = 0;
+
+function resizeCanvas() {
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const pixelWidth = Math.round(WIDTH * pixelRatio);
+  const pixelHeight = Math.round(HEIGHT * pixelRatio);
+  if (canvas.width === pixelWidth && canvas.height === pixelHeight && canvasPixelRatio === pixelRatio) return;
+
+  canvasPixelRatio = pixelRatio;
+  canvas.width = pixelWidth;
+  canvas.height = pixelHeight;
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+}
+
+function updateFullscreenButton() {
+  const isFullscreen = document.fullscreenElement === gameShell;
+  const isSupported = typeof gameShell.requestFullscreen === 'function'
+    && typeof document.exitFullscreen === 'function'
+    && document.fullscreenEnabled !== false;
+  const label = isFullscreen ? 'Exit fullscreen' : isSupported ? 'Fullscreen' : 'Unavailable';
+
+  fullscreenLabel.textContent = label;
+  fullscreenButton.disabled = !isSupported;
+  fullscreenButton.setAttribute('aria-label', label);
+  fullscreenButton.title = isSupported ? label : 'Fullscreen is not available in this browser';
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement === gameShell) {
+      await document.exitFullscreen();
+      return;
+    }
+
+    if (typeof gameShell.requestFullscreen !== 'function' || document.fullscreenEnabled === false) {
+      throw new Error('Fullscreen is not available in this browser.');
+    }
+    await gameShell.requestFullscreen();
+  } catch (error) {
+    console.error('Fullscreen operation failed:', error);
+    messageText.textContent = error instanceof Error ? error.message : 'Fullscreen could not be changed.';
+    message.classList.remove('is-hidden');
+  }
+}
+
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+document.addEventListener('fullscreenchange', () => {
+  updateFullscreenButton();
+  resizeCanvas();
+});
 
 const SOUND_EFFECTS = {
   click: [{ from: 680, to: 820, duration: 0.05, volume: 0.1 }],
@@ -195,6 +250,7 @@ let lastTime = 0;
 let elapsed = 0;
 let gamePaused = false;
 let frameRequestId = null;
+let mouseJumpPending = false;
 
 function updateSoundControl() {
   soundToggles.forEach((toggle) => {
@@ -352,6 +408,7 @@ function resetGame(startImmediately = false) {
   pauseButton.hidden = !startImmediately;
   document.body.classList.toggle('instructions-open', !startImmediately);
   keys.clear();
+  mouseJumpPending = false;
   touchButtons.forEach((button) => button.classList.remove('is-pressed'));
   mechanismActive = false;
   timingPuzzleComplete = false;
@@ -464,6 +521,7 @@ function pauseGame() {
   if (!gameStarted || gamePaused || won || lost) return;
   gamePaused = true;
   keys.clear();
+  mouseJumpPending = false;
   touchButtons.forEach((button) => button.classList.remove('is-pressed'));
   stopMusic();
   if (masterGain && audioContext && audioContext.state !== 'closed') {
@@ -529,6 +587,7 @@ function showLoseScreen() {
   lost = true;
   pauseButton.hidden = true;
   keys.clear();
+  mouseJumpPending = false;
   touchButtons.forEach((button) => button.classList.remove('is-pressed'));
   stopMusic();
   if (masterGain && audioContext && audioContext.state !== 'closed') {
@@ -1261,7 +1320,8 @@ function movePlayer(frameScale) {
   if (!movingLeft && !movingRight && Math.abs(player.velocityX) < 0.04) player.velocityX = 0;
   if (targetVelocityX !== 0) player.facing = Math.sign(targetVelocityX);
 
-  const jumpKeyDown = keys.has('ArrowUp') || keys.has('w') || keys.has('W') || keys.has(' ');
+  const jumpKeyDown = mouseJumpPending || keys.has('ArrowUp') || keys.has('w') || keys.has('W') || keys.has(' ');
+  mouseJumpPending = false;
   if (jumpKeyDown && !player.jumpKeyWasDown && player.grounded) {
     player.velocityY = JUMP_SPEED;
     player.grounded = false;
@@ -1375,6 +1435,14 @@ function drawFrame(timestamp) {
 
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
+  if (key === 'escape' && document.fullscreenElement === gameShell) {
+    document.exitFullscreen().catch((error) => {
+      console.error('Fullscreen exit failed:', error);
+      messageText.textContent = 'Fullscreen could not be exited.';
+      message.classList.remove('is-hidden');
+    });
+    return;
+  }
   if (gameStarted && !event.repeat && (key === 'escape' || key === 'p')) {
     event.preventDefault();
     if (gamePaused) resumeGame();
@@ -1397,7 +1465,13 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keyup', (event) => keys.delete(event.key));
 window.addEventListener('blur', () => {
   keys.clear();
+  mouseJumpPending = false;
   touchButtons.forEach((button) => button.classList.remove('is-pressed'));
+});
+
+canvas.addEventListener('pointerdown', (event) => {
+  if (event.pointerType !== 'mouse' || event.button !== 0 || !gameStarted || gamePaused || won || lost) return;
+  mouseJumpPending = true;
 });
 
 touchButtons.forEach((button) => {
@@ -1444,6 +1518,7 @@ levelOptions.forEach((option) => {
   option.addEventListener('click', () => selectLevel(Number(option.dataset.selectLevel)));
 });
 soundToggles.forEach((toggle) => toggle.addEventListener('click', toggleSound));
+fullscreenButton.addEventListener('click', toggleFullscreen);
 document.querySelectorAll('button').forEach((button) => {
   if (!button.classList.contains('sound-toggle')) {
     button.addEventListener('click', () => playSoundEffect('click'));
@@ -1452,5 +1527,6 @@ document.querySelectorAll('button').forEach((button) => {
 
 updateSoundControl();
 updateSelectedLevel();
+updateFullscreenButton();
 loadLevel(1, false);
 ensureGameFrame();

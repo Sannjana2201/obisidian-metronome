@@ -447,6 +447,39 @@ body.instructions-open {
   display: none;
 }
 
+.fullscreen-button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #494456;
+  border-radius: 8px;
+  background: #211f2b;
+  color: #d7d1e4;
+  cursor: pointer;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.fullscreen-button > span:first-child {
+  color: #b6a4ff;
+  font-size: 17px;
+}
+
+.fullscreen-button:hover:not(:disabled),
+.fullscreen-button:focus-visible {
+  border-color: #9c83d0;
+  background: #2a2635;
+  outline: none;
+}
+
+.fullscreen-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .win-screen {
   position: fixed;
   z-index: 22;
@@ -1074,6 +1107,7 @@ canvas {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
+  cursor: pointer;
   outline: none;
 }
 
@@ -1400,6 +1434,68 @@ canvas {
   letter-spacing: 0.04em;
 }
 
+.game-shell:fullscreen {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  flex-direction: column;
+  margin: 0;
+  overflow: auto;
+  padding: 12px 20px;
+  background: #101117;
+}
+
+.game-shell:fullscreen .game-header {
+  flex: 0 0 auto;
+  margin-bottom: 12px;
+}
+
+.game-shell:fullscreen .game-card {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.game-shell:fullscreen .scene-heading {
+  min-height: 68px;
+  flex: 0 0 auto;
+  padding: 10px 20px;
+}
+
+.game-shell:fullscreen .canvas-wrap {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+}
+
+.game-shell:fullscreen canvas {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.game-shell:fullscreen .timing-panel,
+.game-shell:fullscreen .mechanism-panel {
+  min-height: 68px;
+  flex: 0 0 auto;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.game-shell:fullscreen .game-footer {
+  min-height: 44px;
+  flex: 0 0 auto;
+}
+
+.game-shell:fullscreen .page-note {
+  display: none;
+}
+
 @media (max-width: 680px) {
   .instruction-screen {
     padding: 12px;
@@ -1535,6 +1631,15 @@ canvas {
     font-size: 10px;
   }
 
+  .fullscreen-button {
+    min-height: 32px;
+    padding: 6px 7px;
+  }
+
+  .fullscreen-label {
+    display: none;
+  }
+
   .pause-card {
     padding: 24px 20px;
   }
@@ -1627,6 +1732,10 @@ canvas {
 @media (max-width: 680px), (pointer: coarse) {
   .touch-controls {
     display: flex;
+  }
+
+  .game-footer .mouse-hint {
+    display: none;
   }
 }
 
