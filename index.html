@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#11131b">
   <title>Vitric Adventure</title>
   <link rel="stylesheet" href="style.css">
@@ -49,8 +49,8 @@
               <h3 id="mobile-instructions"><span aria-hidden="true">▣</span> Mobile players</h3>
               <p><span class="instruction-icon" aria-hidden="true">◀▶</span><span>Hold the left/right touch buttons to move</span></p>
               <p><span class="instruction-icon" aria-hidden="true">↑</span><span>Tap <strong>JUMP</strong> to leap</span></p>
-              <p><span class="instruction-icon" aria-hidden="true">◉</span><span>Tap the timing switch when the marker glows green</span></p>
-              <p><span class="instruction-icon" aria-hidden="true">◇</span><span>Use the pendulum panel to activate and slide the crystal</span></p>
+              <p><span class="instruction-icon" aria-hidden="true">◉</span><span>Tap <strong>INTERACT</strong> when the moving platform reaches the gold marker</span></p>
+              <p><span class="instruction-icon" aria-hidden="true">◇</span><span>Tap <strong>INTERACT</strong> to activate the carriage, then use its arrows to slide the crystal</span></p>
             </section>
           </div>
           <p class="instruction-goal"><span aria-hidden="true">◆</span> Each glowing crystal earns 100 points. Collect the shards and activate the switches to open the exit.</p>
@@ -232,6 +232,9 @@
           <button class="touch-button" type="button" data-control="right" aria-label="Move right">→</button>
         </div>
         <button class="touch-button jump-button" type="button" data-control="jump" aria-label="Jump">JUMP</button>
+        <button class="touch-button interact-button" id="touch-interact" type="button" aria-label="Interact">
+          <span aria-hidden="true">✦</span> <span>INTERACT</span>
+        </button>
       </div>
       <footer class="game-footer">
         <p><span class="key">A</span> <span class="key">D</span> or <span class="key">←</span> <span class="key">→</span> <span class="hint">Move</span></p>

@@ -1333,6 +1333,7 @@ canvas {
   display: none;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 12px 18px;
   border-top: 1px solid #2a2832;
   background: #17171f;
@@ -1340,13 +1341,14 @@ canvas {
 
 .direction-controls {
   display: flex;
-  gap: 10px;
+  gap: 6px;
 }
 
 .touch-button {
   display: grid;
-  width: 58px;
-  height: 52px;
+  width: 64px;
+  height: 60px;
+  flex: 0 0 auto;
   place-items: center;
   border: 1px solid #494055;
   border-radius: 12px;
@@ -1376,13 +1378,32 @@ canvas {
 }
 
 .jump-button {
-  width: 94px;
+  width: 104px;
   border-color: #557c91;
   background: linear-gradient(155deg, #2b5060, #20313d);
   color: #c4f4ff;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
+}
+
+.interact-button {
+  display: flex;
+  width: 112px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-color: #7d704a;
+  background: linear-gradient(155deg, #493e2b, #2c2823);
+  color: #f3dfa0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.interact-button > span:first-child {
+  color: #f5d875;
+  font-size: 15px;
 }
 
 .game-footer {
@@ -1736,6 +1757,458 @@ canvas {
 
   .game-footer .mouse-hint {
     display: none;
+  }
+
+  .instruction-screen,
+  .pause-screen,
+  .win-screen,
+  .lose-screen {
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .instruction-card,
+  .pause-card,
+  .win-card,
+  .lose-card {
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .instruction-screen button,
+  .pause-screen button,
+  .win-screen button,
+  .lose-screen button {
+    min-height: 44px;
+  }
+
+  html.game-active,
+  body.game-active {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body.game-active {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  body.game-active .game-shell {
+    display: flex;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    flex-direction: column;
+    margin: 0;
+    overflow: hidden;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  body.game-active .game-header {
+    flex: 0 0 auto;
+    margin-bottom: 8px;
+  }
+
+  body.game-active .game-card {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
+  body.game-active .scene-heading,
+  body.game-active .timing-panel,
+  body.game-active .mechanism-panel,
+  body.game-active .touch-controls {
+    flex: 0 0 auto;
+  }
+
+  body.game-active .canvas-wrap {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body.game-active canvas {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    touch-action: none;
+  }
+
+  body.game-active .touch-controls {
+    min-height: 72px;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  body.game-active .touch-button {
+    width: 60px;
+    height: 56px;
+  }
+
+  body.game-active .jump-button {
+    width: 86px;
+  }
+
+  body.game-active .interact-button {
+    width: 100px;
+    font-size: 9px;
+  }
+
+  body.game-active .game-footer,
+  body.game-active .page-note,
+  body.game-active .game-shell:fullscreen .game-footer {
+    display: none;
+  }
+
+  body.game-active .game-shell:fullscreen .scene-heading {
+    min-height: 0;
+    padding: 8px 10px;
+  }
+
+  body.game-active .game-shell:fullscreen .timing-panel,
+  body.game-active .game-shell:fullscreen .mechanism-panel {
+    min-height: 0;
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  body.game-active .touch-controls {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+
+  body.game-active .direction-controls {
+    gap: 4px;
+  }
+
+  body.game-active .touch-button {
+    width: 48px;
+    height: 48px;
+  }
+
+  body.game-active .jump-button {
+    width: 68px;
+  }
+
+  body.game-active .interact-button {
+    width: 84px;
+    font-size: 8px;
+  }
+}
+
+@media (max-width: 680px) and (orientation: portrait) {
+  body.game-active .game-header {
+    margin-bottom: 6px;
+    row-gap: 6px;
+  }
+
+  body.game-active .stat-label,
+  body.game-active .scene-heading h1 {
+    display: none;
+  }
+
+  body.game-active .scene-heading {
+    min-height: 44px;
+    gap: 8px;
+    padding: 4px 8px;
+  }
+
+  body.game-active .eyebrow {
+    margin: 0;
+    font-size: 7px;
+  }
+
+  body.game-active .scene-actions {
+    gap: 4px;
+  }
+
+  body.game-active .fullscreen-button,
+  body.game-active .pause-button,
+  body.game-active .restart-button {
+    min-height: 44px;
+    padding: 4px 6px;
+  }
+
+  body.game-active .pause-button,
+  body.game-active .restart-button {
+    width: 44px;
+    font-size: 0;
+  }
+
+  body.game-active .pause-button span {
+    font-size: 13px;
+  }
+
+  body.game-active .timing-copy,
+  body.game-active .mechanism-copy p {
+    display: none;
+  }
+
+  body.game-active .timing-panel {
+    min-height: 44px;
+    align-items: center;
+    flex-direction: row;
+    gap: 6px;
+    padding: 4px 8px;
+  }
+
+  body.game-active .timing-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  body.game-active .timing-status {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    font-size: 8px;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.game-active .timing-button,
+  body.game-active .mechanism-button {
+    min-height: 38px;
+  }
+
+  body.game-active .mechanism-panel {
+    min-height: 48px;
+    padding: 8px 10px;
+  }
+
+  body.game-active .mechanism-actions {
+    gap: 4px;
+  }
+
+  body.game-active .game-shell:fullscreen .scene-heading {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+  body.game-active .game-shell {
+    padding-top: max(4px, env(safe-area-inset-top));
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+
+  body.game-active .game-header {
+    min-height: 28px;
+    flex-wrap: nowrap;
+    margin-bottom: 4px;
+  }
+
+  body.game-active .brand {
+    gap: 5px;
+    font-size: 9px;
+  }
+
+  body.game-active .brand-mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  body.game-active .game-stats {
+    width: auto;
+    flex-wrap: nowrap;
+    gap: 6px;
+    font-size: 9px;
+  }
+
+  body.game-active .stat-label,
+  body.game-active .fullscreen-label {
+    display: none;
+  }
+
+  body.game-active .scene-heading {
+    min-height: 46px;
+    gap: 6px;
+    padding: 5px 10px;
+  }
+
+  body.game-active .eyebrow {
+    margin-bottom: 3px;
+    font-size: 7px;
+  }
+
+  body.game-active h1 {
+    font-size: clamp(13px, 2.4vw, 17px);
+  }
+
+  body.game-active .scene-actions {
+    gap: 4px;
+  }
+
+  body.game-active .fullscreen-button,
+  body.game-active .pause-button,
+  body.game-active .restart-button {
+    width: 44px;
+    min-height: 44px;
+    padding: 4px 6px;
+    font-size: 0;
+  }
+
+  body.game-active .fullscreen-button > span:first-child {
+    font-size: 18px;
+  }
+
+  body.game-active .pause-button span {
+    font-size: 13px;
+  }
+
+  body.game-active .timing-panel,
+  body.game-active .mechanism-panel {
+    min-height: 40px;
+    align-items: center;
+    gap: 6px;
+    flex-direction: row;
+    padding: 4px 10px;
+  }
+
+  body.game-active .game-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+
+  body.game-active .scene-heading {
+    position: absolute;
+    z-index: 3;
+    inset: 0 0 auto;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-height: 0;
+    padding: 4px 8px;
+    pointer-events: none;
+  }
+
+  body.game-active .scene-actions {
+    pointer-events: auto;
+  }
+
+  body.game-active .canvas-wrap {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  body.game-active .timing-panel {
+    grid-column: 1;
+    grid-row: 3;
+    min-width: 0;
+  }
+
+  body.game-active .mechanism-panel {
+    grid-column: 2;
+    grid-row: 3;
+    min-width: 0;
+    border-left: 1px solid #2a2832;
+  }
+
+  body.game-active .touch-controls {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  body.game-active .scene-heading h1 {
+    display: none;
+  }
+
+  body.game-active .game-message {
+    top: 92px;
+  }
+
+  body.game-active .timing-copy,
+  body.game-active .mechanism-copy p {
+    display: none;
+  }
+
+  body.game-active .timing-label,
+  body.game-active .mechanism-label {
+    font-size: 7px;
+  }
+
+  body.game-active .timing-actions {
+    flex: 1 1 auto;
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+
+  body.game-active .timing-status {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    font-size: 8px;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.game-active .timing-button,
+  body.game-active .mechanism-button {
+    min-height: 32px;
+    padding: 4px 7px;
+    font-size: 9px;
+  }
+
+  body.game-active .mechanism-actions {
+    gap: 4px;
+  }
+
+  body.game-active .slide-button {
+    width: 32px;
+  }
+
+  body.game-active .touch-controls {
+    min-height: 52px;
+    gap: 8px;
+    padding: 3px 10px;
+  }
+
+  body.game-active .touch-button {
+    width: 50px;
+    height: 46px;
+  }
+
+  body.game-active .jump-button {
+    width: 74px;
+  }
+
+  body.game-active .interact-button {
+    width: 88px;
+    font-size: 8px;
+  }
+
+  body.game-active .game-shell:fullscreen .scene-heading {
+    min-height: 46px;
+  }
+
+  body.game-active .game-shell:fullscreen .timing-panel,
+  body.game-active .game-shell:fullscreen .mechanism-panel {
+    min-height: 40px;
+    padding: 4px 10px;
+  }
+
+  body.game-active .game-shell:fullscreen .game-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
   }
 }
 

@@ -30,6 +30,7 @@ const loseMainMenuButton = document.querySelector('#lose-main-menu');
 const levelLabel = document.querySelector('#level-label');
 const levelTitle = document.querySelector('#level-title');
 const touchButtons = document.querySelectorAll('.touch-button');
+const touchInteractButton = document.querySelector('#touch-interact');
 const mechanismToggle = document.querySelector('#mechanism-toggle');
 const mechanismToggleLabel = document.querySelector('#mechanism-toggle-label');
 const mechanismStatus = document.querySelector('#mechanism-status');
@@ -407,6 +408,8 @@ function resetGame(startImmediately = false) {
   loseScreen.hidden = true;
   pauseButton.hidden = !startImmediately;
   document.body.classList.toggle('instructions-open', !startImmediately);
+  document.body.classList.toggle('game-active', startImmediately);
+  document.documentElement.classList.toggle('game-active', startImmediately);
   keys.clear();
   mouseJumpPending = false;
   touchButtons.forEach((button) => button.classList.remove('is-pressed'));
@@ -614,6 +617,15 @@ function setMechanismActive(active) {
   mechanismActive = active;
   updateMechanismControls();
   if (active && !wasActive) playSoundEffect('switch');
+}
+
+function interactWithPuzzle() {
+  if (!gameStarted || gamePaused || won || lost) return;
+  if (!timingPuzzleComplete) {
+    activateTimingSwitch();
+    return;
+  }
+  if (!carriageSwitchComplete) setMechanismActive(!mechanismActive);
 }
 
 function slidePendulum(direction) {
@@ -1477,6 +1489,8 @@ canvas.addEventListener('pointerdown', (event) => {
 touchButtons.forEach((button) => {
   const controlKeys = { left: 'a', right: 'd', jump: ' ' };
   const key = controlKeys[button.dataset.control];
+  if (!key) return;
+
   const release = () => {
     keys.delete(key);
     button.classList.remove('is-pressed');
@@ -1494,6 +1508,7 @@ touchButtons.forEach((button) => {
 });
 
 mechanismToggle.addEventListener('click', () => setMechanismActive(!mechanismActive));
+touchInteractButton.addEventListener('click', interactWithPuzzle);
 timingSwitch.addEventListener('click', activateTimingSwitch);
 mechanismSlideButtons.forEach((button) => {
   button.addEventListener('click', () => slidePendulum(Number(button.dataset.slide)));
