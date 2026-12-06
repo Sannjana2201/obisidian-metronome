@@ -111,6 +111,33 @@
       </div>
     </section>
 
+    <section class="win-screen" id="win-screen" role="dialog" aria-modal="true" aria-labelledby="win-title" hidden>
+      <div class="win-card">
+        <div class="win-crystal-art" aria-hidden="true">
+          <span class="win-crystal win-crystal-left"></span>
+          <span class="win-crystal win-crystal-center"></span>
+          <span class="win-crystal win-crystal-right"></span>
+          <span class="win-glow"></span>
+        </div>
+        <div class="win-content">
+          <p class="instruction-eyebrow" id="win-level-label">LEVEL 1 COMPLETE</p>
+          <h2 id="win-title" tabindex="-1">The next chamber awaits.</h2>
+          <p class="win-message" id="win-message">A wonderful journey through the cavern.</p>
+          <div class="win-stats">
+            <div class="win-stat">
+              <span>CRYSTALS COLLECTED</span>
+              <strong><span id="win-crystal-count">0</span> <span class="win-stat-divider">/</span> <span id="win-crystal-total">3</span></strong>
+            </div>
+            <div class="win-stat">
+              <span>TOTAL SCORE</span>
+              <strong id="win-score-count">0</strong>
+            </div>
+          </div>
+          <button class="win-continue-button" id="continue-game" type="button">Continue <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </section>
+
     <header class="game-header">
       <a class="brand" href="#" aria-label="Vitric Adventure home">
         <span class="brand-mark" aria-hidden="true">V</span>
@@ -143,7 +170,6 @@
           <h1 id="level-title">Your first steps through the cavern.</h1>
         </div>
         <div class="scene-actions">
-          <button class="next-level-button" id="next-level" type="button" hidden>Next level <span aria-hidden="true">→</span></button>
           <button class="pause-button" id="pause-game" type="button" aria-label="Pause game" hidden><span aria-hidden="true">Ⅱ</span> Pause</button>
           <button class="restart-button" id="restart-button" type="button" aria-label="Restart level">
             <span aria-hidden="true">↻</span> Restart

@@ -447,6 +447,187 @@ body.instructions-open {
   display: none;
 }
 
+.win-screen {
+  position: fixed;
+  z-index: 22;
+  inset: 0;
+  display: grid;
+  overflow-y: auto;
+  place-items: center;
+  padding: 22px;
+  background: rgba(11, 10, 17, 0.87);
+  backdrop-filter: blur(12px);
+}
+
+.win-screen[hidden] {
+  display: none;
+}
+
+.win-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(460px, 100%);
+  padding: 34px;
+  border: 1px solid #6d6387;
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(141, 118, 195, 0.28), transparent 62%),
+    linear-gradient(155deg, #201e2b, #151720);
+  box-shadow: 0 30px 100px rgba(0, 0, 0, 0.58), 0 0 38px rgba(139, 113, 204, 0.14);
+  animation: menu-reveal 320ms ease both;
+}
+
+.win-crystal-art {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.win-crystal {
+  position: absolute;
+  display: block;
+  width: 30px;
+  height: 72px;
+  clip-path: polygon(50% 0, 100% 28%, 78% 100%, 22% 100%, 0 28%);
+  background: linear-gradient(105deg, rgba(87, 161, 206, 0.35), rgba(207, 238, 255, 0.92) 48%, rgba(128, 112, 221, 0.46));
+  filter: drop-shadow(0 0 13px rgba(117, 200, 255, 0.52));
+  animation: crystal-float 4.8s ease-in-out infinite;
+}
+
+.win-crystal-left {
+  top: 12%;
+  left: 9%;
+  transform: rotate(-17deg);
+}
+
+.win-crystal-center {
+  top: 3%;
+  left: 48%;
+  width: 22px;
+  height: 52px;
+  opacity: 0.76;
+  animation-delay: -1.6s;
+}
+
+.win-crystal-right {
+  top: 15%;
+  right: 9%;
+  width: 25px;
+  height: 62px;
+  opacity: 0.8;
+  animation-delay: -2.7s;
+}
+
+.win-glow {
+  position: absolute;
+  top: 27%;
+  left: 50%;
+  width: 250px;
+  height: 160px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(111, 190, 245, 0.16), transparent 70%);
+  filter: blur(8px);
+}
+
+.win-content {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  animation: menu-reveal 420ms ease both;
+}
+
+.win-content .instruction-eyebrow {
+  margin-bottom: 10px;
+  color: #b7a5ed;
+}
+
+.win-content h2 {
+  margin: 0;
+  color: #faf8ff;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(26px, 6vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+}
+
+.win-message {
+  margin: 10px 0 22px;
+  color: #bcb7c8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.win-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.win-stat {
+  display: grid;
+  gap: 7px;
+  min-height: 78px;
+  align-content: center;
+  padding: 12px;
+  border: 1px solid rgba(176, 162, 211, 0.24);
+  border-radius: 9px;
+  background: rgba(28, 27, 38, 0.76);
+}
+
+.win-stat > span {
+  color: #a7a1b2;
+  font-family: 'DM Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.09em;
+}
+
+.win-stat strong {
+  color: #c9f4ff;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.win-stat-divider {
+  color: #858091;
+  font-size: 15px;
+}
+
+.win-continue-button {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid #8e7cbd;
+  border-radius: 9px;
+  background: linear-gradient(110deg, #6c5a96, #4b426d);
+  box-shadow: 0 7px 22px rgba(83, 64, 130, 0.27);
+  color: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  transition: filter 140ms ease, transform 140ms ease;
+}
+
+.win-continue-button:hover,
+.win-continue-button:focus-visible {
+  transform: translateY(-2px);
+  filter: brightness(1.13);
+  outline: 2px solid #c3adf3;
+  outline-offset: 3px;
+}
+
+.win-continue-button:active {
+  transform: translateY(0);
+}
+
 @keyframes menu-reveal {
   from {
     transform: translateY(8px);
@@ -1265,6 +1446,10 @@ canvas {
 
   .pause-card {
     padding: 24px 20px;
+  }
+
+  .win-card {
+    padding: 26px 20px;
   }
 
   .game-message {

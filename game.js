@@ -11,12 +11,19 @@ const soundToggles = document.querySelectorAll('.sound-toggle');
 const message = document.querySelector('#game-message');
 const messageText = document.querySelector('#message-text');
 const restartButton = document.querySelector('#restart-button');
-const nextLevelButton = document.querySelector('#next-level');
 const pauseButton = document.querySelector('#pause-game');
 const pauseScreen = document.querySelector('#pause-screen');
 const resumeButton = document.querySelector('#resume-game');
 const pausedRestartButton = document.querySelector('#restart-paused');
 const mainMenuButton = document.querySelector('#main-menu-paused');
+const winScreen = document.querySelector('#win-screen');
+const winLevelLabel = document.querySelector('#win-level-label');
+const winTitle = document.querySelector('#win-title');
+const winMessage = document.querySelector('#win-message');
+const winCrystalCount = document.querySelector('#win-crystal-count');
+const winCrystalTotal = document.querySelector('#win-crystal-total');
+const winScoreCount = document.querySelector('#win-score-count');
+const continueButton = document.querySelector('#continue-game');
 const levelLabel = document.querySelector('#level-label');
 const levelTitle = document.querySelector('#level-title');
 const touchButtons = document.querySelectorAll('.touch-button');
@@ -336,6 +343,7 @@ function resetGame(startImmediately = false) {
   tutorialStep = 0;
   instructionScreen.hidden = startImmediately;
   pauseScreen.hidden = true;
+  winScreen.hidden = true;
   pauseButton.hidden = !startImmediately;
   document.body.classList.toggle('instructions-open', !startImmediately);
   keys.clear();
@@ -378,7 +386,6 @@ function resetGame(startImmediately = false) {
   collectedCrystals = 0;
   score = levelStartScore;
   won = false;
-  nextLevelButton.hidden = true;
   shardCountLabel.textContent = collectedShards;
   shardTotalLabel.textContent = startingShards.length;
   crystalCountLabel.textContent = collectedCrystals;
@@ -495,6 +502,20 @@ function returnToMainMenu() {
   loadLevel(selectedLevelNumber, false);
   showMenuView('menu-home-view');
   ensureGameFrame();
+}
+
+function continueFromWin() {
+  winScreen.hidden = true;
+  if (currentLevelNumber === 1) {
+    selectedLevelNumber = 2;
+    updateSelectedLevel();
+    loadLevel(2, true, true);
+    startMusic();
+    canvas.focus();
+    ensureGameFrame();
+    return;
+  }
+  returnToMainMenu();
 }
 
 function ensureGameFrame() {
@@ -666,7 +687,7 @@ function drawBackground() {
     ctx.fillStyle = `rgba(255, 174, 126, ${flicker})`;
     ctx.arc(ember.x, ember.y, ember.radius, 0, Math.PI * 2);
     ctx.fill();
-    if (gameStarted && !gamePaused) {
+    if (gameStarted && !gamePaused && !won) {
       ember.y -= ember.speed;
       ember.x += Math.sin(elapsed * 0.0007 + ember.phase) * 0.12;
       if (ember.y < 75) {
@@ -1202,21 +1223,6 @@ function drawPlayer() {
   ctx.restore();
 }
 
-function drawWinScreen() {
-  ctx.fillStyle = 'rgba(15, 13, 22, 0.72)';
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#d7c8ff';
-  ctx.font = '500 16px "DM Mono", monospace';
-  ctx.fillText(currentLevelNumber === 1 ? 'LEVEL 1 COMPLETE' : 'LEVEL 2 COMPLETE', WIDTH / 2, HEIGHT / 2 - 22);
-  ctx.fillStyle = '#fffaff';
-  ctx.font = '600 38px "Space Grotesk", sans-serif';
-  ctx.fillText(currentLevelNumber === 1 ? 'The next chamber awaits.' : 'You mastered the cavern.', WIDTH / 2, HEIGHT / 2 + 25);
-  ctx.fillStyle = '#c8c0d2';
-  ctx.font = '15px "DM Sans", sans-serif';
-  ctx.fillText(currentLevelNumber === 1 ? 'Choose Next Level to continue' : 'Press Restart to play again', WIDTH / 2, HEIGHT / 2 + 60);
-}
-
 function movePlayer(frameScale) {
   if (won) return;
 
@@ -1298,11 +1304,19 @@ function checkExit() {
     && player.y + player.height > 414;
   if (touchingExit && collectedShards === startingShards.length && allSwitchesActivated()) {
     won = true;
-    nextLevelButton.hidden = currentLevelNumber !== 1;
     pauseButton.hidden = true;
     playSoundEffect('levelComplete');
-    messageText.textContent = currentLevelNumber === 1 ? 'Level 1 complete!' : 'Level 2 complete!';
-    message.classList.remove('is-hidden');
+    winLevelLabel.textContent = `LEVEL ${currentLevelNumber} COMPLETE`;
+    winTitle.textContent = currentLevelNumber === 1 ? 'The next chamber awaits.' : 'You mastered the cavern!';
+    winMessage.textContent = currentLevelNumber === 1
+      ? 'Your crystal trail leads onward. The next level is ready.'
+      : 'Every chamber conquered. Continue to the main menu whenever you are ready.';
+    winCrystalCount.textContent = collectedCrystals;
+    winCrystalTotal.textContent = startingCrystals.length;
+    winScoreCount.textContent = score.toLocaleString();
+    message.classList.add('is-hidden');
+    winScreen.hidden = false;
+    continueButton.focus();
   } else if (touchingExit && collectedShards < startingShards.length) {
     messageText.textContent = startingShards.length === 1
       ? 'Find the shard before leaving.'
@@ -1321,7 +1335,7 @@ function drawFrame(timestamp) {
   frameRequestId = null;
   const delta = Math.min(timestamp - lastTime || 16, 32);
   lastTime = timestamp;
-  if (gameStarted && !gamePaused) {
+  if (gameStarted && !gamePaused && !won) {
     elapsed += delta;
     updatePlatforms();
     updateTimingUI();
@@ -1336,9 +1350,8 @@ function drawFrame(timestamp) {
   shards.forEach(drawShard);
   crystals.forEach(drawCrystal);
   drawPlayer();
-  if (won) drawWinScreen();
 
-  if (!gamePaused) ensureGameFrame();
+  if (!gamePaused && !won) ensureGameFrame();
 }
 
 window.addEventListener('keydown', (event) => {
@@ -1349,7 +1362,7 @@ window.addEventListener('keydown', (event) => {
     else pauseGame();
     return;
   }
-  if (!gameStarted || gamePaused) return;
+  if (!gameStarted || gamePaused || won) return;
   if (key === 'e' && !event.repeat) {
     setMechanismActive(!mechanismActive);
     return;
@@ -1394,11 +1407,11 @@ mechanismSlideButtons.forEach((button) => {
 });
 
 restartButton.addEventListener('click', restartCurrentLevel);
-nextLevelButton.addEventListener('click', () => loadLevel(2, true, true));
 pauseButton.addEventListener('click', pauseGame);
 resumeButton.addEventListener('click', resumeGame);
 pausedRestartButton.addEventListener('click', restartCurrentLevel);
 mainMenuButton.addEventListener('click', returnToMainMenu);
+continueButton.addEventListener('click', continueFromWin);
 playButton.addEventListener('click', startGame);
 showInstructionsButton.addEventListener('click', () => showMenuView('menu-instructions-view'));
 showLevelsButton.addEventListener('click', () => showMenuView('menu-levels-view'));
