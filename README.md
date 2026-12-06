@@ -19,6 +19,7 @@ Then open `http://localhost:8000` in your browser. Stop the local server with **
 
 - **Move:** A/D or the left/right arrow keys. On mobile, hold the direction buttons.
 - **Jump:** W, Up Arrow, Space, or a mouse click on the game canvas. On mobile, tap **Jump**.
+- **Level 3 powers:** jump again while airborne for a double jump; press **Shift** or tap **Dash** for one short crystal dash per airtime. Both powers recharge when you land.
 - **Timing switch:** Press **F** or tap **Interact** when the moving platform aligns with the gold marker.
 - **Crystal carriage:** Press **E** or tap **Interact** to activate it, then use its arrows to slide the pendulum to the marker.
 - **Pause:** Press **Esc** or **P**, or use the on-screen Pause button.

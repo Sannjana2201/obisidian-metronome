@@ -1139,6 +1139,27 @@ canvas {
   display: none;
 }
 
+.power-hud {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 7px 10px;
+  border: 1px solid rgba(133, 211, 255, 0.38);
+  border-radius: 999px;
+  background: rgba(15, 23, 36, 0.82);
+  box-shadow: 0 0 18px rgba(89, 190, 255, 0.12);
+  color: #bdefff;
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}
+
+.power-hud[hidden] {
+  display: none;
+}
+
 .timing-panel {
   display: flex;
   min-height: 78px;
@@ -1404,6 +1425,20 @@ canvas {
 .interact-button > span:first-child {
   color: #f5d875;
   font-size: 15px;
+}
+
+.dash-button {
+  width: 76px;
+  border-color: #4a93a9;
+  background: linear-gradient(155deg, #27546a, #202c42);
+  color: #b8f1ff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+}
+
+.dash-button[hidden] {
+  display: none;
 }
 
 .game-footer {
@@ -1866,6 +1901,11 @@ canvas {
     font-size: 9px;
   }
 
+  body.game-active .dash-button {
+    width: 68px;
+    font-size: 9px;
+  }
+
   body.game-active .game-footer,
   body.game-active .page-note,
   body.game-active .game-shell:fullscreen .game-footer {
@@ -1906,6 +1946,38 @@ canvas {
   body.game-active .interact-button {
     width: 84px;
     font-size: 8px;
+  }
+
+  body.game-active .dash-button {
+    width: 48px;
+    font-size: 8px;
+  }
+
+  body.game-active .touch-controls {
+    gap: 3px;
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+
+  body.game-active .direction-controls {
+    gap: 3px;
+  }
+
+  body.game-active .touch-button {
+    width: 40px;
+    height: 48px;
+  }
+
+  body.game-active .touch-controls .dash-button {
+    width: 48px;
+  }
+
+  body.game-active .jump-button {
+    width: 56px;
+  }
+
+  body.game-active .interact-button {
+    width: 72px;
   }
 }
 
@@ -2191,6 +2263,11 @@ canvas {
 
   body.game-active .interact-button {
     width: 88px;
+    font-size: 8px;
+  }
+
+  body.game-active .dash-button {
+    width: 58px;
     font-size: 8px;
   }
 

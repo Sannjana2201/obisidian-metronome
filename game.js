@@ -31,6 +31,8 @@ const levelLabel = document.querySelector('#level-label');
 const levelTitle = document.querySelector('#level-title');
 const touchButtons = document.querySelectorAll('.touch-button');
 const touchInteractButton = document.querySelector('#touch-interact');
+const touchDashButton = document.querySelector('#touch-dash');
+const powerHud = document.querySelector('#power-hud');
 const mechanismToggle = document.querySelector('#mechanism-toggle');
 const mechanismToggleLabel = document.querySelector('#mechanism-toggle-label');
 const mechanismStatus = document.querySelector('#mechanism-status');
@@ -135,6 +137,7 @@ const SOUND_EFFECTS = {
     { from: 659, to: 784, duration: 0.24, volume: 0.16, delay: 0.16 },
     { from: 784, to: 1047, duration: 0.4, volume: 0.18, delay: 0.33 },
   ],
+  dash: [{ from: 340, to: 760, duration: 0.16, volume: 0.15, waveform: 'triangle' }],
 };
 
 const MUSIC_CHORDS = [
@@ -190,6 +193,36 @@ const LEVELS = {
       { x: 360, y: 322 },
       { x: 470, y: 353 },
       { x: 665, y: 282 },
+      { x: 860, y: 368 },
+    ],
+  },
+  3: {
+    label: 'LEVEL 3 · PRISM RIFT',
+    title: 'Awaken the power within.',
+    startMessage: 'Prism Rift: double-jump in midair and dash across the wide gaps!',
+    timingPrompt: 'Switch 1: activate when the moving platform aligns with the gold marker.',
+    carriagePrompt: 'Switch 2: activate the carriage and slide it to the gold marker.',
+    timingTolerance: 12,
+    requiresCarriageSwitch: true,
+    hasPowers: true,
+    pendulum: { pivotX: 620, trackMinX: 500, trackMaxX: 760, switchTargetX: 710 },
+    platforms: [
+      { x: 0, y: FLOOR_Y, width: WIDTH, height: 60 },
+      { x: 130, y: 405, width: 105, height: 18 },
+      { x: 300, y: 320, width: 95, height: 18 },
+      { x: 550, y: 345, width: 100, height: 18 },
+      { x: 650, y: 280, width: 105, height: 18 },
+      { x: 815, y: 390, width: 100, height: 18 },
+      { x: 435, y: 380, width: 90, height: 16, moving: true, timingTarget: true, baseX: 435, travel: 50, speed: 0.0012, phase: 1.1, targetOffset: -0.5 },
+      { x: 705, y: 350, width: 86, height: 16, moving: true, baseX: 705, travel: 38, speed: 0.0017, phase: 2.4 },
+    ],
+    shards: [{ x: 185, y: 370 }, { x: 690, y: 245 }],
+    crystals: [
+      { x: 165, y: 382 },
+      { x: 342, y: 298 },
+      { x: 470, y: 358 },
+      { x: 610, y: 322 },
+      { x: 700, y: 258 },
       { x: 860, y: 368 },
     ],
   },
@@ -399,6 +432,23 @@ function updateSelectedLevel() {
   });
 }
 
+function updatePowerHud() {
+  const hasPowers = Boolean(currentLevel.hasPowers && player);
+  powerHud.hidden = !hasPowers;
+  touchDashButton.hidden = !hasPowers;
+  if (!hasPowers) return;
+
+  const jumpStatus = player.grounded
+    ? 'DOUBLE JUMP READY'
+    : player.jumpsRemaining > 0 ? 'MID-AIR JUMP READY' : 'JUMP SPENT';
+  const dashStatus = player.grounded
+    ? 'DASH READY IN AIR' : player.dashUsed ? 'DASH SPENT' : 'DASH READY';
+  const status = `${jumpStatus} · ${dashStatus}`;
+  if (powerHud.textContent !== status) powerHud.textContent = status;
+  touchDashButton.disabled = !gameStarted || gamePaused || player.grounded || player.dashUsed || lost || won;
+  touchDashButton.setAttribute('aria-label', player.dashUsed ? 'Crystal dash used until landing' : 'Crystal dash');
+}
+
 function selectLevel(levelNumber) {
   selectedLevelNumber = levelNumber;
   updateSelectedLevel();
@@ -445,6 +495,10 @@ function resetGame(startImmediately = false) {
     facing: 1,
     platform: platforms[0],
     jumpKeyWasDown: false,
+    jumpsRemaining: currentLevel.hasPowers ? 2 : 1,
+    dashUsed: false,
+    dashTimer: 0,
+    dashDirection: 1,
   };
   platforms.forEach((platform) => {
     if (!platform.moving) return;
@@ -467,6 +521,7 @@ function resetGame(startImmediately = false) {
   scoreCountLabel.textContent = score.toLocaleString();
   messageText.textContent = currentLevel.startMessage;
   message.classList.remove('is-hidden');
+  updatePowerHud();
 }
 
 function loadLevel(levelNumber, startImmediately = true, carryScore = false) {
@@ -581,10 +636,10 @@ function returnToMainMenu() {
 
 function continueFromWin() {
   winScreen.hidden = true;
-  if (currentLevelNumber === 1) {
-    selectedLevelNumber = 2;
+  if (currentLevelNumber < Object.keys(LEVELS).length) {
+    selectedLevelNumber = currentLevelNumber + 1;
     updateSelectedLevel();
-    loadLevel(2, true, true);
+    loadLevel(selectedLevelNumber, true, true);
     startMusic();
     canvas.focus();
     ensureGameFrame();
@@ -634,6 +689,17 @@ function interactWithPuzzle() {
     return;
   }
   if (!carriageSwitchComplete) setMechanismActive(!mechanismActive);
+}
+
+function activateDash() {
+  if (!currentLevel.hasPowers || !gameStarted || gamePaused || won || lost
+    || player.grounded || player.dashUsed) return;
+
+  player.dashUsed = true;
+  player.dashTimer = 150;
+  player.dashDirection = player.facing;
+  playSoundEffect('dash');
+  updatePowerHud();
 }
 
 function slidePendulum(direction) {
@@ -695,6 +761,33 @@ function activateTimingSwitch() {
 
 function updateTutorial() {
   if (!gameStarted || won) return;
+
+  if (currentLevelNumber === 3) {
+    if (tutorialStep === 0 && player.platform === platforms[1]) {
+      tutorialStep = 1;
+      messageText.textContent = 'Power tip: jump again in midair, then dash with Shift to cross a wide gap.';
+      message.classList.remove('is-hidden');
+    }
+
+    if (tutorialStep < 2 && collectedShards === startingShards.length) {
+      tutorialStep = 2;
+      messageText.textContent = 'Both shards found. Watch for the gold marker to set Switch 1.';
+      message.classList.remove('is-hidden');
+    }
+
+    if (tutorialStep === 2 && timingPuzzleComplete) {
+      tutorialStep = 3;
+      messageText.textContent = 'Activate the crystal carriage and slide it to the gold marker.';
+      message.classList.remove('is-hidden');
+    }
+
+    if (tutorialStep === 3 && carriageSwitchComplete) {
+      tutorialStep = 4;
+      messageText.textContent = 'Both switches are set. Use your powers to reach the glowing exit!';
+      message.classList.remove('is-hidden');
+    }
+    return;
+  }
 
   if (currentLevelNumber === 2) {
     if (tutorialStep === 0 && player.platform === platforms[1]) {
@@ -1250,6 +1343,17 @@ function drawPlayer() {
   ctx.scale(facing, 1);
   ctx.rotate(jumpTilt + idleTilt);
 
+  if (player.dashTimer > 0) {
+    ctx.fillStyle = 'rgba(116, 225, 255, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(-player.dashDirection * 15, 2, 19, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(190, 248, 255, 0.3)';
+    ctx.beginPath();
+    ctx.ellipse(-player.dashDirection * 27, 2, 10, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   // Soft shadow under the little explorer.
   ctx.fillStyle = 'rgba(11, 10, 20, 0.32)';
   ctx.beginPath();
@@ -1339,26 +1443,38 @@ function movePlayer(frameScale) {
   const movingRight = keys.has('ArrowRight') || keys.has('d') || keys.has('D');
   const targetVelocityX = (Number(movingRight) - Number(movingLeft)) * MOVE_SPEED;
   const easing = 1 - Math.pow(movingLeft || movingRight ? 0.76 : 0.82, frameScale);
-  player.velocityX += (targetVelocityX - player.velocityX) * easing;
-  if (!movingLeft && !movingRight && Math.abs(player.velocityX) < 0.04) player.velocityX = 0;
   if (targetVelocityX !== 0) player.facing = Math.sign(targetVelocityX);
 
   const jumpKeyDown = mouseJumpPending || keys.has('ArrowUp') || keys.has('w') || keys.has('W') || keys.has(' ');
-  mouseJumpPending = false;
-  if (jumpKeyDown && !player.jumpKeyWasDown && player.grounded) {
+  if (jumpKeyDown && !player.jumpKeyWasDown
+    && (player.grounded || (currentLevel.hasPowers && player.jumpsRemaining > 0))) {
     player.velocityY = JUMP_SPEED;
     player.grounded = false;
     player.platform = null;
+    player.jumpsRemaining = Math.max(0, player.jumpsRemaining - 1);
     playSoundEffect('jump');
   }
+  mouseJumpPending = false;
   player.jumpKeyWasDown = jumpKeyDown;
 
-  player.x += player.velocityX * frameScale;
+  const dashing = player.dashTimer > 0;
+  if (dashing) {
+    player.velocityX = player.dashDirection * 9.5;
+    player.velocityY = 0;
+    player.x += player.velocityX * frameScale;
+    player.dashTimer = Math.max(0, player.dashTimer - frameScale * 16.667);
+  } else {
+    player.velocityX += (targetVelocityX - player.velocityX) * easing;
+    if (!movingLeft && !movingRight && Math.abs(player.velocityX) < 0.04) player.velocityX = 0;
+    player.x += player.velocityX * frameScale;
+  }
   player.x = Math.max(0, Math.min(WIDTH - player.width, player.x));
 
   const previousBottom = player.y + player.height;
-  player.velocityY += GRAVITY * frameScale;
-  player.y += player.velocityY * frameScale;
+  if (!dashing) {
+    player.velocityY += GRAVITY * frameScale;
+    player.y += player.velocityY * frameScale;
+  }
   player.grounded = false;
   player.platform = null;
 
@@ -1371,9 +1487,13 @@ function movePlayer(frameScale) {
       player.velocityY = 0;
       player.grounded = true;
       player.platform = landingPlatform;
+      player.jumpsRemaining = currentLevel.hasPowers ? 2 : 1;
+      player.dashUsed = false;
+      player.dashTimer = 0;
     }
   }
 
+  updatePowerHud();
   if (player.y > HEIGHT) {
     showLoseScreen();
     return;
@@ -1409,8 +1529,9 @@ function checkExit() {
     pauseButton.hidden = true;
     playSoundEffect('levelComplete');
     winLevelLabel.textContent = `LEVEL ${currentLevelNumber} COMPLETE`;
-    winTitle.textContent = currentLevelNumber === 1 ? 'The next chamber awaits.' : 'You mastered the cavern!';
-    winMessage.textContent = currentLevelNumber === 1
+    winTitle.textContent = currentLevelNumber < Object.keys(LEVELS).length
+      ? 'The next chamber awaits.' : 'You mastered the cavern!';
+    winMessage.textContent = currentLevelNumber < Object.keys(LEVELS).length
       ? 'Your crystal trail leads onward. The next level is ready.'
       : 'Every chamber conquered. Continue to the main menu whenever you are ready.';
     winCrystalCount.textContent = collectedCrystals;
@@ -1435,7 +1556,7 @@ function checkExit() {
 
 function drawFrame(timestamp) {
   frameRequestId = null;
-  const delta = Math.min(timestamp - lastTime || 16, 32);
+  const delta = Math.min(Math.max(timestamp - lastTime, 0) || 16, 32);
   lastTime = timestamp;
   if (gameStarted && !gamePaused && !won && !lost) {
     elapsed += delta;
@@ -1481,6 +1602,10 @@ window.addEventListener('keydown', (event) => {
     activateTimingSwitch();
     return;
   }
+  if (key === 'shift' && !event.repeat) {
+    activateDash();
+    return;
+  }
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', ' '].includes(event.key)) event.preventDefault();
   keys.add(event.key);
 });
@@ -1509,6 +1634,7 @@ touchButtons.forEach((button) => {
 
   button.addEventListener('pointerdown', (event) => {
     event.preventDefault();
+    if (key === ' ') mouseJumpPending = true;
     keys.add(key);
     button.classList.add('is-pressed');
     button.setPointerCapture(event.pointerId);
@@ -1520,6 +1646,7 @@ touchButtons.forEach((button) => {
 
 mechanismToggle.addEventListener('click', () => setMechanismActive(!mechanismActive));
 touchInteractButton.addEventListener('click', interactWithPuzzle);
+touchDashButton.addEventListener('click', activateDash);
 timingSwitch.addEventListener('click', activateTimingSwitch);
 mechanismSlideButtons.forEach((button) => {
   button.addEventListener('click', () => slidePendulum(Number(button.dataset.slide)));

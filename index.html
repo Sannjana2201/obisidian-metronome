@@ -45,6 +45,7 @@
               <p><span class="instruction-icon" aria-hidden="true">↑</span><span><strong>Jump</strong> with W, ↑ or Space</span></p>
               <p><span class="instruction-icon" aria-hidden="true">◉</span><span>Press <kbd>F</kbd> when the moving platform hits the gold marker</span></p>
               <p><span class="instruction-icon" aria-hidden="true">◇</span><span>Press <kbd>E</kbd>, then click the arrows to slide the crystal</span></p>
+              <p><span class="instruction-icon" aria-hidden="true">✧</span><span>Level 3: jump again in midair; press <kbd>Shift</kbd> to dash once per jump</span></p>
             </section>
             <section class="instruction-group" aria-labelledby="mobile-instructions">
               <h3 id="mobile-instructions"><span aria-hidden="true">▣</span> Mobile players</h3>
@@ -52,6 +53,7 @@
               <p><span class="instruction-icon" aria-hidden="true">↑</span><span>Tap <strong>JUMP</strong> to leap</span></p>
               <p><span class="instruction-icon" aria-hidden="true">◉</span><span>Tap <strong>INTERACT</strong> when the moving platform reaches the gold marker</span></p>
               <p><span class="instruction-icon" aria-hidden="true">◇</span><span>Tap <strong>INTERACT</strong> to activate the carriage, then use its arrows to slide the crystal</span></p>
+              <p><span class="instruction-icon" aria-hidden="true">✧</span><span>Level 3: tap <strong>JUMP</strong> again in midair; tap <strong>DASH</strong> once per jump</span></p>
             </section>
           </div>
           <p class="instruction-goal"><span aria-hidden="true">◆</span> Each glowing crystal earns 100 points. Collect the shards and activate the switches to open the exit.</p>
@@ -61,7 +63,7 @@
         <section class="menu-view" id="menu-levels-view" aria-labelledby="menu-levels-title" hidden>
           <p class="instruction-eyebrow"><span aria-hidden="true">✦</span> CHOOSE YOUR JOURNEY</p>
           <h2 id="menu-levels-title" tabindex="-1">Level selection</h2>
-          <p class="instruction-intro">Select a cavern to explore. You can replay either level at any time.</p>
+          <p class="instruction-intro">Select a cavern to explore. You can replay any level at any time.</p>
           <div class="level-options">
             <button class="level-option is-selected" type="button" data-select-level="1" aria-pressed="true">
               <span class="level-option-number">LEVEL 1</span>
@@ -73,6 +75,12 @@
               <span class="level-option-number">LEVEL 2</span>
               <strong>Echoing Chamber</strong>
               <span>Master two switches and moving platforms.</span>
+              <span class="level-option-state">Select level</span>
+            </button>
+            <button class="level-option" type="button" data-select-level="3" aria-pressed="false">
+              <span class="level-option-number">LEVEL 3</span>
+              <strong>Prism Rift</strong>
+              <span>Unleash the double jump and crystal dash.</span>
               <span class="level-option-state">Select level</span>
             </button>
           </div>
@@ -200,6 +208,7 @@
           <span class="message-icon" aria-hidden="true">✦</span>
           <span id="message-text">Step 1: Move right and jump onto the first ledge.</span>
         </div>
+        <div class="power-hud" id="power-hud" aria-live="polite" hidden></div>
       </div>
       <section class="timing-panel" aria-label="Moving platform timing switch">
         <div class="timing-copy">
@@ -236,6 +245,7 @@
         <button class="touch-button interact-button" id="touch-interact" type="button" aria-label="Interact">
           <span aria-hidden="true">✦</span> <span>INTERACT</span>
         </button>
+        <button class="touch-button dash-button" id="touch-dash" type="button" aria-label="Crystal dash" hidden>DASH</button>
       </div>
       <footer class="game-footer">
         <p><span class="key">A</span> <span class="key">D</span> or <span class="key">←</span> <span class="key">→</span> <span class="hint">Move</span></p>
