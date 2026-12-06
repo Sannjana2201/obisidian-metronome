@@ -10,6 +10,9 @@ const mechanismToggle = document.querySelector('#mechanism-toggle');
 const mechanismToggleLabel = document.querySelector('#mechanism-toggle-label');
 const mechanismStatus = document.querySelector('#mechanism-status');
 const mechanismSlideButtons = document.querySelectorAll('[data-slide]');
+const timingStatus = document.querySelector('#timing-status');
+const timingSwitch = document.querySelector('#timing-switch');
+const timingButtonLabel = document.querySelector('#timing-button-label');
 
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
@@ -24,9 +27,13 @@ const platforms = [
   { x: 365, y: 335, width: 135, height: 18 },
   { x: 545, y: 400, width: 145, height: 18 },
   { x: 715, y: 315, width: 130, height: 18 },
-  { x: 430, y: 430, width: 90, height: 16, moving: true, baseX: 430, travel: 40, speed: 0.0008, phase: 0.7 },
+  { x: 430, y: 430, width: 90, height: 16, moving: true, timingTarget: true, baseX: 430, travel: 40, speed: 0.0008, phase: 0.7 },
   { x: 805, y: 240, width: 92, height: 16, moving: true, baseX: 805, travel: 30, speed: 0.0015, phase: 2.1 },
 ];
+
+const timingPlatform = platforms.find((platform) => platform.timingTarget);
+const TIMING_TARGET_X = timingPlatform.baseX - timingPlatform.travel * 0.55 + timingPlatform.width / 2;
+const TIMING_TOLERANCE = 10;
 
 const pendulum = {
   pivotX: 625,
@@ -42,6 +49,9 @@ const pendulum = {
 };
 
 let mechanismActive = false;
+let timingPuzzleComplete = false;
+let timingFeedback = '';
+let timingFeedbackUntil = 0;
 
 const startingShards = [
   { x: 225, y: 365 },
@@ -67,6 +77,9 @@ let elapsed = 0;
 
 function resetGame() {
   mechanismActive = false;
+  timingPuzzleComplete = false;
+  timingFeedback = '';
+  timingFeedbackUntil = 0;
   pendulum.pivotX = 625;
   pendulum.targetPivotX = 625;
   pendulum.angle = 0.58;
@@ -90,6 +103,7 @@ function resetGame() {
     platform.previousX = platform.x;
     platform.deltaX = 0;
   });
+  updateTimingUI();
   shards = startingShards.map((shard) => ({ ...shard, collected: false }));
   collectedShards = 0;
   won = false;
@@ -119,6 +133,50 @@ function slidePendulum(direction) {
     pendulum.trackMinX,
     Math.min(pendulum.trackMaxX, pendulum.targetPivotX + direction * 34),
   );
+}
+
+function isTimingPlatformInRange() {
+  const platformCenter = timingPlatform.x + timingPlatform.width / 2;
+  return Math.abs(platformCenter - TIMING_TARGET_X) <= TIMING_TOLERANCE;
+}
+
+function updateTimingUI() {
+  const inRange = isTimingPlatformInRange();
+  const showingFeedback = !timingPuzzleComplete && elapsed < timingFeedbackUntil;
+  let statusText = 'Wait for the gold marker';
+
+  if (timingPuzzleComplete) {
+    statusText = 'Switch activated — exit powered';
+  } else if (showingFeedback) {
+    statusText = timingFeedback;
+  } else if (inRange) {
+    statusText = 'In range — activate now!';
+  }
+
+  if (timingStatus.textContent !== statusText) timingStatus.textContent = statusText;
+  timingStatus.classList.toggle('is-ready', inRange && !timingPuzzleComplete && !showingFeedback);
+  timingStatus.classList.toggle('is-success', timingPuzzleComplete);
+  timingStatus.classList.toggle('is-missed', showingFeedback);
+  timingSwitch.classList.toggle('is-ready', inRange && !timingPuzzleComplete);
+  timingSwitch.classList.toggle('is-complete', timingPuzzleComplete);
+  timingSwitch.disabled = timingPuzzleComplete;
+  timingButtonLabel.textContent = timingPuzzleComplete ? 'Switch activated' : 'Activate switch';
+}
+
+function activateTimingSwitch() {
+  if (timingPuzzleComplete) return;
+
+  if (isTimingPlatformInRange()) {
+    timingPuzzleComplete = true;
+    timingFeedback = '';
+    messageText.textContent = 'Timing switch activated — the exit is powered!';
+    message.classList.remove('is-hidden');
+  } else {
+    timingFeedback = 'Not in position — try again';
+    timingFeedbackUntil = elapsed + 1100;
+  }
+
+  updateTimingUI();
 }
 
 function drawBackground() {
@@ -283,6 +341,22 @@ function drawPlatforms() {
         ctx.lineTo(x, trackY + 4);
         ctx.stroke();
       });
+      if (platform.timingTarget) {
+        const inRange = isTimingPlatformInRange();
+        ctx.shadowColor = inRange ? '#a7ffc8' : '#f5d875';
+        ctx.shadowBlur = inRange ? 15 : 8;
+        ctx.fillStyle = inRange ? 'rgba(126, 255, 184, 0.88)' : 'rgba(246, 208, 105, 0.78)';
+        ctx.beginPath();
+        ctx.roundRect(TIMING_TARGET_X - 9, trackY - 5, 18, 10, 4, 4);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = inRange ? '#c8ffdc' : '#ffe9a0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(TIMING_TARGET_X, platform.y - 15);
+        ctx.lineTo(TIMING_TARGET_X, trackY + 5);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -510,7 +584,7 @@ function drawShard(shard, index) {
 }
 
 function drawExit() {
-  const ready = collectedShards === startingShards.length;
+  const ready = collectedShards === startingShards.length && timingPuzzleComplete;
   const pulse = 0.55 + Math.sin(elapsed * 0.004) * 0.12;
   ctx.save();
   ctx.shadowColor = ready ? '#a8ffd4' : '#a584d7';
@@ -715,12 +789,15 @@ function collectShards() {
 function checkExit() {
   const touchingExit = player.x + player.width > 888 && player.x < 930
     && player.y + player.height > 414;
-  if (touchingExit && collectedShards === startingShards.length) {
+  if (touchingExit && collectedShards === startingShards.length && timingPuzzleComplete) {
     won = true;
     messageText.textContent = 'The cavern is behind you.';
     message.classList.remove('is-hidden');
   } else if (touchingExit && collectedShards < startingShards.length) {
     messageText.textContent = 'The exit needs all 3 glass shards.';
+    message.classList.remove('is-hidden');
+  } else if (touchingExit && !timingPuzzleComplete) {
+    messageText.textContent = 'The exit needs the timing switch.';
     message.classList.remove('is-hidden');
   }
 }
@@ -730,6 +807,7 @@ function drawFrame(timestamp) {
   lastTime = timestamp;
   elapsed += delta;
   updatePlatforms();
+  updateTimingUI();
   updatePendulum(delta);
   movePlayer(delta / 16.667);
 
@@ -747,6 +825,10 @@ function drawFrame(timestamp) {
 window.addEventListener('keydown', (event) => {
   if (event.key.toLowerCase() === 'e' && !event.repeat) {
     setMechanismActive(!mechanismActive);
+    return;
+  }
+  if (event.key.toLowerCase() === 'f' && !event.repeat) {
+    activateTimingSwitch();
     return;
   }
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', ' '].includes(event.key)) event.preventDefault();
@@ -779,6 +861,7 @@ touchButtons.forEach((button) => {
 });
 
 mechanismToggle.addEventListener('click', () => setMechanismActive(!mechanismActive));
+timingSwitch.addEventListener('click', activateTimingSwitch);
 mechanismSlideButtons.forEach((button) => {
   button.addEventListener('click', () => slidePendulum(Number(button.dataset.slide)));
 });

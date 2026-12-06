@@ -31,7 +31,7 @@
         </button>
       </div>
       <div class="canvas-wrap">
-        <canvas id="game-canvas" width="960" height="540" aria-label="Platform puzzle with a swinging crystal pendulum. Move with A and D, arrow keys, or touch controls. Jump with W, up, or space. Press E to activate the pendulum track, then use its left and right buttons to slide the crystal. Collect three shards and reach the glowing exit.">
+        <canvas id="game-canvas" width="960" height="540" aria-label="Platform puzzle with a swinging crystal pendulum. Move with A and D, arrow keys, or touch controls. Jump with W, up, or space. Press F or activate the timing switch when the lower moving platform reaches its glowing target. Press E to activate the pendulum track and slide the crystal. Collect three shards and reach the exit.">
           Your browser does not support HTML Canvas.
         </canvas>
         <div class="game-message" id="game-message" role="status" aria-live="polite">
@@ -39,6 +39,18 @@
           <span id="message-text">Collect all 3 shards and find the exit.</span>
         </div>
       </div>
+      <section class="timing-panel" aria-label="Moving platform timing switch">
+        <div class="timing-copy">
+          <span class="timing-label">ANCIENT TIMING SWITCH</span>
+          <p>Activate when the lower platform lines up with the glowing marker.</p>
+        </div>
+        <div class="timing-actions">
+          <span class="timing-status" id="timing-status" aria-live="polite">Waiting for the marker</span>
+          <button class="timing-button" id="timing-switch" type="button" aria-label="Activate timing switch">
+            <span id="timing-button-label">Activate switch</span> <span class="key">F</span>
+          </button>
+        </div>
+      </section>
       <section class="mechanism-panel" aria-label="Pendulum mechanism controls">
         <div class="mechanism-copy">
           <span class="mechanism-label">CRYSTAL CARRIAGE</span>

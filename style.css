@@ -199,6 +199,103 @@ canvas {
   display: none;
 }
 
+.timing-panel {
+  display: flex;
+  min-height: 78px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 12px 22px;
+  border-top: 1px solid #332f37;
+  background: linear-gradient(100deg, #211d25, #201e28);
+}
+
+.timing-copy {
+  min-width: 0;
+}
+
+.timing-label {
+  color: #e6c777;
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.13em;
+}
+
+.timing-copy p {
+  margin: 5px 0 0;
+  color: #b7b0b3;
+  font-size: 11px;
+}
+
+.timing-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 11px;
+}
+
+.timing-status {
+  min-width: 150px;
+  color: #a7a1a8;
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  text-align: right;
+}
+
+.timing-status.is-ready {
+  color: #ffe88d;
+}
+
+.timing-status.is-success {
+  color: #a9f3cb;
+}
+
+.timing-status.is-missed {
+  color: #ffad9e;
+}
+
+.timing-button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #76633b;
+  border-radius: 7px;
+  background: #373020;
+  color: #f5df9a;
+  cursor: pointer;
+  font-size: 11px;
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.timing-button:hover,
+.timing-button:focus-visible {
+  border-color: #e7c96d;
+  outline: none;
+}
+
+.timing-button.is-ready {
+  border-color: #f5d875;
+  background: #544521;
+  box-shadow: 0 0 16px rgba(245, 216, 117, 0.28);
+}
+
+.timing-button.is-complete {
+  border-color: #5da87f;
+  background: #20392e;
+  color: #b8f5d2;
+  cursor: default;
+}
+
+.timing-button:disabled {
+  cursor: default;
+}
+
+.timing-button .key {
+  min-width: 17px;
+  height: 17px;
+  margin-left: 4px;
+  font-size: 9px;
+}
+
 .mechanism-panel {
   display: flex;
   min-height: 78px;
@@ -454,6 +551,29 @@ canvas {
     padding: 12px;
   }
 
+  .timing-panel {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+    padding: 12px;
+  }
+
+  .timing-copy p {
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  .timing-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .timing-status {
+    min-width: 0;
+    text-align: left;
+  }
+
   .mechanism-copy p {
     max-width: 142px;
     font-size: 10px;
@@ -509,4 +629,5 @@ canvas {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+
 }
