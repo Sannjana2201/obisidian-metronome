@@ -9,32 +9,91 @@
 </head>
 <body>
   <main class="game-shell">
-    <section class="instruction-screen" id="instruction-screen" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
-      <div class="instruction-card">
-        <p class="instruction-eyebrow"><span aria-hidden="true">✦</span> VITRIC ADVENTURE</p>
-        <h2 id="instructions-title">Ready for the cavern?</h2>
-        <p class="instruction-intro">Collect glowing crystals for points, find the glass shards, and solve each level's switches to open the exit.</p>
-
-        <div class="instructions-grid">
-          <section class="instruction-group" aria-labelledby="laptop-instructions">
-            <h3 id="laptop-instructions"><span aria-hidden="true">⌨</span> Laptop players</h3>
-            <p><span class="instruction-icon" aria-hidden="true">↔</span><span><strong>Move</strong> with A/D or ← →</span></p>
-            <p><span class="instruction-icon" aria-hidden="true">↑</span><span><strong>Jump</strong> with W, ↑ or Space</span></p>
-            <p><span class="instruction-icon" aria-hidden="true">◉</span><span>Press <kbd>F</kbd> when the moving platform hits the gold marker</span></p>
-            <p><span class="instruction-icon" aria-hidden="true">◇</span><span>Press <kbd>E</kbd>, then click the arrows to slide the crystal</span></p>
-          </section>
-
-          <section class="instruction-group" aria-labelledby="mobile-instructions">
-            <h3 id="mobile-instructions"><span aria-hidden="true">▣</span> Mobile players</h3>
-            <p><span class="instruction-icon" aria-hidden="true">◀▶</span><span>Hold the left/right touch buttons to move</span></p>
-            <p><span class="instruction-icon" aria-hidden="true">↑</span><span>Tap <strong>JUMP</strong> to leap</span></p>
-            <p><span class="instruction-icon" aria-hidden="true">◉</span><span>Tap the timing switch when the marker glows green</span></p>
-            <p><span class="instruction-icon" aria-hidden="true">◇</span><span>Use the pendulum panel to activate and slide the crystal</span></p>
-          </section>
+    <section class="instruction-screen" id="instruction-screen" role="dialog" aria-modal="true" aria-labelledby="menu-home-title">
+      <div class="instruction-card main-menu-card">
+        <div class="menu-crystal-art" aria-hidden="true">
+          <span class="menu-crystal menu-crystal-left"></span>
+          <span class="menu-crystal menu-crystal-center"></span>
+          <span class="menu-crystal menu-crystal-right"></span>
+          <span class="menu-crystal-glow"></span>
         </div>
 
-        <p class="instruction-goal"><span aria-hidden="true">◆</span> Each glowing crystal earns 100 points. Collect the shards and activate the switches to open the exit.</p>
-        <button class="start-button" id="start-game" type="button" autofocus>Start adventure <span aria-hidden="true">→</span></button>
+        <section class="menu-view menu-home-view" id="menu-home-view">
+          <p class="instruction-eyebrow"><span aria-hidden="true">✦</span> A VOLCANIC GLASS ADVENTURE</p>
+          <h2 class="menu-title" id="menu-home-title" tabindex="-1">Vitric <span>Adventure</span></h2>
+          <p class="instruction-intro">Leap through a glowing cavern, collect crystals, and uncover its mysteries.</p>
+          <p class="selected-level" id="selected-level-label">Selected: LEVEL 1 · TUTORIAL</p>
+          <div class="main-menu-actions">
+            <button class="menu-primary" id="play-game" type="button" autofocus>Play <span aria-hidden="true">→</span></button>
+            <div class="menu-secondary-actions">
+              <button class="menu-option-button" id="show-instructions" type="button"><span aria-hidden="true">⌨</span> Instructions</button>
+              <button class="menu-option-button" id="show-levels" type="button"><span aria-hidden="true">◇</span> Level selection</button>
+              <button class="menu-option-button" id="show-settings" type="button"><span aria-hidden="true">⚙</span> Settings</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="menu-view" id="menu-instructions-view" aria-labelledby="menu-instructions-title" hidden>
+          <p class="instruction-eyebrow"><span aria-hidden="true">✦</span> VITRIC ADVENTURE</p>
+          <h2 id="menu-instructions-title" tabindex="-1">Instructions</h2>
+          <p class="instruction-intro">Collect glowing crystals for points, find the glass shards, and solve each level's switches to open the exit.</p>
+          <div class="instructions-grid">
+            <section class="instruction-group" aria-labelledby="laptop-instructions">
+              <h3 id="laptop-instructions"><span aria-hidden="true">⌨</span> Laptop players</h3>
+              <p><span class="instruction-icon" aria-hidden="true">↔</span><span><strong>Move</strong> with A/D or ← →</span></p>
+              <p><span class="instruction-icon" aria-hidden="true">↑</span><span><strong>Jump</strong> with W, ↑ or Space</span></p>
+              <p><span class="instruction-icon" aria-hidden="true">◉</span><span>Press <kbd>F</kbd> when the moving platform hits the gold marker</span></p>
+              <p><span class="instruction-icon" aria-hidden="true">◇</span><span>Press <kbd>E</kbd>, then click the arrows to slide the crystal</span></p>
+            </section>
+            <section class="instruction-group" aria-labelledby="mobile-instructions">
+              <h3 id="mobile-instructions"><span aria-hidden="true">▣</span> Mobile players</h3>
+              <p><span class="instruction-icon" aria-hidden="true">◀▶</span><span>Hold the left/right touch buttons to move</span></p>
+              <p><span class="instruction-icon" aria-hidden="true">↑</span><span>Tap <strong>JUMP</strong> to leap</span></p>
+              <p><span class="instruction-icon" aria-hidden="true">◉</span><span>Tap the timing switch when the marker glows green</span></p>
+              <p><span class="instruction-icon" aria-hidden="true">◇</span><span>Use the pendulum panel to activate and slide the crystal</span></p>
+            </section>
+          </div>
+          <p class="instruction-goal"><span aria-hidden="true">◆</span> Each glowing crystal earns 100 points. Collect the shards and activate the switches to open the exit.</p>
+          <button class="menu-back-button" type="button" data-menu-back>← Back to menu</button>
+        </section>
+
+        <section class="menu-view" id="menu-levels-view" aria-labelledby="menu-levels-title" hidden>
+          <p class="instruction-eyebrow"><span aria-hidden="true">✦</span> CHOOSE YOUR JOURNEY</p>
+          <h2 id="menu-levels-title" tabindex="-1">Level selection</h2>
+          <p class="instruction-intro">Select a cavern to explore. You can replay either level at any time.</p>
+          <div class="level-options">
+            <button class="level-option is-selected" type="button" data-select-level="1" aria-pressed="true">
+              <span class="level-option-number">LEVEL 1</span>
+              <strong>The Tutorial</strong>
+              <span>Learn the jumps and timing switch.</span>
+              <span class="level-option-state">Selected</span>
+            </button>
+            <button class="level-option" type="button" data-select-level="2" aria-pressed="false">
+              <span class="level-option-number">LEVEL 2</span>
+              <strong>Echoing Chamber</strong>
+              <span>Master two switches and moving platforms.</span>
+              <span class="level-option-state">Select level</span>
+            </button>
+          </div>
+          <button class="menu-back-button" type="button" data-menu-back>← Back to menu</button>
+        </section>
+
+        <section class="menu-view" id="menu-settings-view" aria-labelledby="menu-settings-title" hidden>
+          <p class="instruction-eyebrow"><span aria-hidden="true">✦</span> MAKE IT YOURS</p>
+          <h2 id="menu-settings-title" tabindex="-1">Settings</h2>
+          <p class="instruction-intro">Adjust the sound for your adventure.</p>
+          <div class="settings-row">
+            <div>
+              <strong>Music &amp; sound effects</strong>
+              <p>Ambient music, jumps, crystals, switches, and menu clicks.</p>
+            </div>
+            <button class="sound-toggle" type="button" aria-label="Turn sound off" aria-pressed="true">
+              <span aria-hidden="true">♫</span>
+              <span class="sound-toggle-label">Sound on</span>
+            </button>
+          </div>
+          <button class="menu-back-button" type="button" data-menu-back>← Back to menu</button>
+        </section>
       </div>
     </section>
 
@@ -56,9 +115,9 @@
           <span class="stat-label">SCORE</span>
           <span class="score-count" id="score-count">0</span>
         </div>
-        <button class="sound-toggle" id="sound-toggle" type="button" aria-label="Turn sound off" aria-pressed="true">
+        <button class="sound-toggle" type="button" aria-label="Turn sound off" aria-pressed="true">
           <span aria-hidden="true">♫</span>
-          <span id="sound-toggle-label">Sound on</span>
+          <span class="sound-toggle-label">Sound on</span>
         </button>
       </div>
     </header>
@@ -77,7 +136,7 @@
         </div>
       </div>
       <div class="canvas-wrap">
-        <canvas id="game-canvas" width="960" height="540" aria-label="A platform puzzle with glowing crystal collectibles, glass shards, switches and an exit. Collect crystals for points, then solve the level objectives and reach the exit.">
+        <canvas id="game-canvas" width="960" height="540" tabindex="0" aria-label="A platform puzzle with glowing crystal collectibles, glass shards, switches and an exit. Collect crystals for points, then solve the level objectives and reach the exit.">
           Your browser does not support HTML Canvas.
         </canvas>
         <div class="game-message" id="game-message" role="status" aria-live="polite">

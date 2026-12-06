@@ -7,8 +7,7 @@ const shardNameLabel = document.querySelector('#shard-label');
 const crystalCountLabel = document.querySelector('#crystal-count');
 const crystalTotalLabel = document.querySelector('#crystal-total');
 const scoreCountLabel = document.querySelector('#score-count');
-const soundToggle = document.querySelector('#sound-toggle');
-const soundToggleLabel = document.querySelector('#sound-toggle-label');
+const soundToggles = document.querySelectorAll('.sound-toggle');
 const message = document.querySelector('#game-message');
 const messageText = document.querySelector('#message-text');
 const restartButton = document.querySelector('#restart-button');
@@ -26,7 +25,13 @@ const timingButtonLabel = document.querySelector('#timing-button-label');
 const timingInstruction = document.querySelector('#timing-instruction');
 const carriageInstruction = document.querySelector('#carriage-instruction');
 const instructionScreen = document.querySelector('#instruction-screen');
-const startGameButton = document.querySelector('#start-game');
+const menuViews = document.querySelectorAll('.menu-view');
+const selectedLevelLabel = document.querySelector('#selected-level-label');
+const levelOptions = document.querySelectorAll('[data-select-level]');
+const playButton = document.querySelector('#play-game');
+const showInstructionsButton = document.querySelector('#show-instructions');
+const showLevelsButton = document.querySelector('#show-levels');
+const showSettingsButton = document.querySelector('#show-settings');
 
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
@@ -163,6 +168,7 @@ let score = 0;
 let levelStartScore = 0;
 let won;
 let gameStarted = false;
+let selectedLevelNumber = 1;
 let soundEnabled = true;
 let audioContext;
 let masterGain;
@@ -173,9 +179,11 @@ let lastTime = 0;
 let elapsed = 0;
 
 function updateSoundControl() {
-  soundToggle.setAttribute('aria-pressed', String(soundEnabled));
-  soundToggle.setAttribute('aria-label', soundEnabled ? 'Turn sound off' : 'Turn sound on');
-  soundToggleLabel.textContent = soundEnabled ? 'Sound on' : 'Sound off';
+  soundToggles.forEach((toggle) => {
+    toggle.setAttribute('aria-pressed', String(soundEnabled));
+    toggle.setAttribute('aria-label', soundEnabled ? 'Turn sound off' : 'Turn sound on');
+    toggle.querySelector('.sound-toggle-label').textContent = soundEnabled ? 'Sound on' : 'Sound off';
+  });
 }
 
 function stopMusic() {
@@ -190,10 +198,12 @@ function markAudioUnavailable() {
   if (masterGain && audioContext && audioContext.state !== 'closed') {
     masterGain.gain.value = 0;
   }
-  soundToggle.disabled = true;
-  soundToggle.setAttribute('aria-pressed', 'false');
-  soundToggle.setAttribute('aria-label', 'Sound unavailable in this browser');
-  soundToggleLabel.textContent = 'Sound unavailable';
+  soundToggles.forEach((toggle) => {
+    toggle.disabled = true;
+    toggle.setAttribute('aria-pressed', 'false');
+    toggle.setAttribute('aria-label', 'Sound unavailable in this browser');
+    toggle.querySelector('.sound-toggle-label').textContent = 'Sound unavailable';
+  });
 }
 
 function ensureAudioContext() {
@@ -284,6 +294,32 @@ function toggleSound() {
     playSoundEffect('click');
     startMusic();
   });
+}
+
+function showMenuView(viewId) {
+  menuViews.forEach((view) => {
+    view.hidden = view.id !== viewId;
+  });
+  const activeView = document.querySelector(`#${viewId}`);
+  const heading = activeView.querySelector('h2');
+  instructionScreen.setAttribute('aria-labelledby', heading.id);
+  heading.focus();
+}
+
+function updateSelectedLevel() {
+  selectedLevelLabel.textContent = `Selected: ${LEVELS[selectedLevelNumber].label}`;
+  levelOptions.forEach((option) => {
+    const selected = Number(option.dataset.selectLevel) === selectedLevelNumber;
+    option.classList.toggle('is-selected', selected);
+    option.setAttribute('aria-pressed', String(selected));
+    option.querySelector('.level-option-state').textContent = selected ? 'Selected' : 'Select level';
+  });
+}
+
+function selectLevel(levelNumber) {
+  selectedLevelNumber = levelNumber;
+  updateSelectedLevel();
+  showMenuView('menu-home-view');
 }
 
 function resetGame(startImmediately = false) {
@@ -393,10 +429,9 @@ function collectCrystals() {
 }
 
 function startGame() {
-  gameStarted = true;
-  instructionScreen.hidden = true;
-  document.body.classList.remove('instructions-open');
+  loadLevel(selectedLevelNumber, true);
   startMusic();
+  canvas.focus();
 }
 
 function setMechanismActive(active) {
@@ -1276,12 +1311,24 @@ mechanismSlideButtons.forEach((button) => {
 
 restartButton.addEventListener('click', () => resetGame(true));
 nextLevelButton.addEventListener('click', () => loadLevel(2, true, true));
-startGameButton.addEventListener('click', startGame);
-soundToggle.addEventListener('click', toggleSound);
+playButton.addEventListener('click', startGame);
+showInstructionsButton.addEventListener('click', () => showMenuView('menu-instructions-view'));
+showLevelsButton.addEventListener('click', () => showMenuView('menu-levels-view'));
+showSettingsButton.addEventListener('click', () => showMenuView('menu-settings-view'));
+document.querySelectorAll('[data-menu-back]').forEach((button) => {
+  button.addEventListener('click', () => showMenuView('menu-home-view'));
+});
+levelOptions.forEach((option) => {
+  option.addEventListener('click', () => selectLevel(Number(option.dataset.selectLevel)));
+});
+soundToggles.forEach((toggle) => toggle.addEventListener('click', toggleSound));
 document.querySelectorAll('button').forEach((button) => {
-  if (button !== soundToggle) button.addEventListener('click', () => playSoundEffect('click'));
+  if (!button.classList.contains('sound-toggle')) {
+    button.addEventListener('click', () => playSoundEffect('click'));
+  }
 });
 
 updateSoundControl();
+updateSelectedLevel();
 loadLevel(1, false);
 requestAnimationFrame(drawFrame);
