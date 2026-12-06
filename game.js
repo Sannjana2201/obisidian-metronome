@@ -55,26 +55,49 @@ function resetGame() {
 
 function drawBackground() {
   const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-  sky.addColorStop(0, '#171522');
-  sky.addColorStop(0.58, '#292033');
-  sky.addColorStop(1, '#4d2633');
+  sky.addColorStop(0, '#100f1c');
+  sky.addColorStop(0.38, '#21192f');
+  sky.addColorStop(0.72, '#382235');
+  sky.addColorStop(1, '#542938');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // Distant volcanic ridges.
-  drawRidge('#211d2b', 355, [0, 75, 135, 250, 315, 408, 495, 598, 690, 790, 875, 960]);
-  drawRidge('#29212e', 415, [0, 100, 175, 250, 365, 435, 525, 615, 700, 815, 900, 960]);
+  // Layered obsidian peaks give the cavern a sense of depth.
+  drawRidge('#191726', [
+    [0, 310], [92, 250], [156, 294], [248, 203], [326, 274],
+    [426, 221], [512, 289], [624, 190], [708, 251], [806, 212],
+    [884, 278], [960, 228],
+  ]);
+  drawRidge('#252032', [
+    [0, 390], [95, 335], [177, 367], [263, 309], [344, 373],
+    [430, 329], [512, 385], [610, 314], [699, 364], [786, 310],
+    [870, 368], [960, 318],
+  ]);
 
   const glow = ctx.createRadialGradient(725, 435, 8, 725, 435, 330);
-  glow.addColorStop(0, 'rgba(255, 104, 67, 0.22)');
+  glow.addColorStop(0, 'rgba(255, 103, 73, 0.28)');
   glow.addColorStop(1, 'rgba(255, 83, 49, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(350, 130, 610, 410);
 
+  drawCrystalCluster(54, 479, 0.82);
+  drawCrystalCluster(926, 478, 0.9);
+  drawCrystalCluster(622, 477, 0.48);
+  drawFog(180 + Math.sin(elapsed * 0.00025) * 32, 407, 390, 105);
+  drawFog(660 - Math.sin(elapsed * 0.0002) * 38, 435, 470, 115);
+
+  [190, 748].forEach((x, index) => {
+    const lavaGlow = ctx.createRadialGradient(x, 469, 2, x, 469, 125);
+    lavaGlow.addColorStop(0, index === 0 ? 'rgba(255, 117, 80, 0.22)' : 'rgba(255, 97, 71, 0.25)');
+    lavaGlow.addColorStop(1, 'rgba(255, 90, 62, 0)');
+    ctx.fillStyle = lavaGlow;
+    ctx.fillRect(x - 125, 344, 250, 136);
+  });
+
   embers.forEach((ember) => {
     const flicker = 0.45 + Math.sin(elapsed * 0.0015 + ember.phase) * 0.25;
     ctx.beginPath();
-    ctx.fillStyle = `rgba(255, 157, 111, ${flicker})`;
+    ctx.fillStyle = `rgba(255, 174, 126, ${flicker})`;
     ctx.arc(ember.x, ember.y, ember.radius, 0, Math.PI * 2);
     ctx.fill();
     ember.y -= ember.speed;
@@ -86,18 +109,76 @@ function drawBackground() {
   });
 }
 
-function drawRidge(color, baseY, points) {
+function drawRidge(color, points) {
   ctx.beginPath();
-  ctx.moveTo(points[0], HEIGHT);
-  ctx.lineTo(points[0], baseY + 36);
-  points.forEach((x, index) => {
-    const peak = index % 2 === 0 ? baseY - (index % 3) * 12 : baseY + 32;
-    ctx.lineTo(x, peak);
-  });
+  ctx.moveTo(points[0][0], HEIGHT);
+  ctx.lineTo(points[0][0], points[0][1]);
+  points.forEach(([x, y]) => ctx.lineTo(x, y));
   ctx.lineTo(WIDTH, HEIGHT);
   ctx.closePath();
   ctx.fillStyle = color;
   ctx.fill();
+}
+
+function drawCrystalCluster(x, baseY, scale) {
+  const crystals = [
+    { offset: 0, width: 15, height: 45 },
+    { offset: 11, width: 19, height: 69 },
+    { offset: 27, width: 13, height: 39 },
+    { offset: 37, width: 18, height: 55 },
+    { offset: 51, width: 11, height: 31 },
+  ];
+
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(scale, scale);
+  crystals.forEach((crystal, index) => {
+    const left = crystal.offset;
+    const top = -crystal.height;
+    const middle = left + crystal.width / 2;
+    const gradient = ctx.createLinearGradient(left, top, left + crystal.width, 0);
+    gradient.addColorStop(0, 'rgba(61, 119, 191, 0.3)');
+    gradient.addColorStop(0.48, 'rgba(117, 190, 240, 0.72)');
+    gradient.addColorStop(1, 'rgba(53, 91, 166, 0.38)');
+
+    ctx.save();
+    ctx.shadowColor = '#55b9ff';
+    ctx.shadowBlur = index % 2 === 0 ? 13 : 7;
+    ctx.beginPath();
+    ctx.moveTo(left, 0);
+    ctx.lineTo(left + 2, top + 8);
+    ctx.lineTo(middle, top);
+    ctx.lineTo(left + crystal.width - 2, top + 10);
+    ctx.lineTo(left + crystal.width, 0);
+    ctx.closePath();
+    ctx.fillStyle = gradient;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.moveTo(middle, top + 2);
+    ctx.lineTo(middle - 2, -3);
+    ctx.lineTo(left + crystal.width * 0.44, -3);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(191, 235, 255, 0.75)';
+    ctx.fill();
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+function drawFog(x, y, width, height) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(width, height);
+  const fog = ctx.createRadialGradient(0, 0, 0.04, 0, 0, 0.5);
+  fog.addColorStop(0, 'rgba(179, 167, 202, 0.15)');
+  fog.addColorStop(0.58, 'rgba(137, 129, 165, 0.08)');
+  fog.addColorStop(1, 'rgba(120, 115, 150, 0)');
+  ctx.fillStyle = fog;
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 function drawPlatforms() {
