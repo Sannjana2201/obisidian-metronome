@@ -114,6 +114,11 @@ let timingFeedback = '';
 let timingFeedbackUntil = 0;
 
 const keys = new Set();
+const fogBanks = [
+  { x: 180, y: 330, width: 440, height: 92, speed: 0.00018, phase: 0.4, drift: 42, opacity: 0.48 },
+  { x: 690, y: 360, width: 500, height: 112, speed: 0.00015, phase: 2.1, drift: 48, opacity: 0.52 },
+  { x: 390, y: 445, width: 720, height: 120, speed: 0.00012, phase: 4.2, drift: 56, opacity: 0.62 },
+];
 const embers = Array.from({ length: 28 }, (_, index) => ({
   x: (index * 137 + 43) % WIDTH,
   y: (index * 83 + 17) % HEIGHT,
@@ -386,8 +391,7 @@ function drawBackground() {
   drawCrystalCluster(54, 479, 0.82);
   drawCrystalCluster(926, 478, 0.9);
   drawCrystalCluster(622, 477, 0.48);
-  drawFog(180 + Math.sin(elapsed * 0.00025) * 32, 407, 390, 105);
-  drawFog(660 - Math.sin(elapsed * 0.0002) * 38, 435, 470, 115);
+  fogBanks.forEach((bank) => drawFog(bank));
 
   [190, 748].forEach((x, index) => {
     const lavaGlow = ctx.createRadialGradient(x, 469, 2, x, 469, 125);
@@ -509,14 +513,16 @@ function drawCrystal(crystal, index) {
   ctx.restore();
 }
 
-function drawFog(x, y, width, height) {
+function drawFog(bank) {
+  const drift = Math.sin(elapsed * bank.speed + bank.phase) * bank.drift;
   ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(width, height);
+  ctx.globalAlpha = bank.opacity;
+  ctx.translate(bank.x + drift, bank.y + Math.sin(elapsed * bank.speed * 0.7 + bank.phase) * 5);
+  ctx.scale(bank.width, bank.height);
   const fog = ctx.createRadialGradient(0, 0, 0.04, 0, 0, 0.5);
-  fog.addColorStop(0, 'rgba(179, 167, 202, 0.15)');
-  fog.addColorStop(0.58, 'rgba(137, 129, 165, 0.08)');
-  fog.addColorStop(1, 'rgba(120, 115, 150, 0)');
+  fog.addColorStop(0, 'rgba(190, 197, 223, 0.2)');
+  fog.addColorStop(0.58, 'rgba(148, 157, 193, 0.11)');
+  fog.addColorStop(1, 'rgba(120, 130, 170, 0)');
   ctx.fillStyle = fog;
   ctx.beginPath();
   ctx.arc(0, 0, 0.5, 0, Math.PI * 2);
