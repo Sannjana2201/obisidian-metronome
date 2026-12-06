@@ -463,16 +463,20 @@ function movePlayer(frameScale) {
   player.platform = null;
 
   if (player.velocityY >= 0) {
-    platforms.forEach((platform) => {
-      const currentBottom = player.y + player.height;
+    const currentBottom = player.y + player.height;
+    const landingPlatform = platforms.reduce((nearest, platform) => {
       const overlapsPlatform = player.x + player.width > platform.x && player.x < platform.x + platform.width;
-      if (overlapsPlatform && previousBottom <= platform.y && currentBottom >= platform.y) {
-        player.y = platform.y - player.height;
-        player.velocityY = 0;
-        player.grounded = true;
-        player.platform = platform;
-      }
-    });
+      const crossedTop = previousBottom <= platform.y && currentBottom >= platform.y;
+      if (!overlapsPlatform || !crossedTop) return nearest;
+      return !nearest || platform.y < nearest.y ? platform : nearest;
+    }, null);
+
+    if (landingPlatform) {
+      player.y = landingPlatform.y - player.height;
+      player.velocityY = 0;
+      player.grounded = true;
+      player.platform = landingPlatform;
+    }
   }
 
   if (player.y > HEIGHT + 60) {
