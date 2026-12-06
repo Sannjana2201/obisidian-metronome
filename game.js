@@ -12,6 +12,11 @@ const message = document.querySelector('#game-message');
 const messageText = document.querySelector('#message-text');
 const restartButton = document.querySelector('#restart-button');
 const nextLevelButton = document.querySelector('#next-level');
+const pauseButton = document.querySelector('#pause-game');
+const pauseScreen = document.querySelector('#pause-screen');
+const resumeButton = document.querySelector('#resume-game');
+const pausedRestartButton = document.querySelector('#restart-paused');
+const mainMenuButton = document.querySelector('#main-menu-paused');
 const levelLabel = document.querySelector('#level-label');
 const levelTitle = document.querySelector('#level-title');
 const touchButtons = document.querySelectorAll('.touch-button');
@@ -177,6 +182,8 @@ let musicStep = 0;
 let tutorialStep = 0;
 let lastTime = 0;
 let elapsed = 0;
+let gamePaused = false;
+let frameRequestId = null;
 
 function updateSoundControl() {
   soundToggles.forEach((toggle) => {
@@ -270,9 +277,9 @@ function playMusicChord() {
 }
 
 function startMusic() {
-  if (!soundEnabled || musicTimer !== null) return;
+  if (!soundEnabled || !gameStarted || gamePaused || musicTimer !== null) return;
   runWithAudio(() => {
-    if (!soundEnabled || !gameStarted || musicTimer !== null) return;
+    if (!soundEnabled || !gameStarted || gamePaused || musicTimer !== null) return;
     playMusicChord();
     musicTimer = window.setInterval(playMusicChord, 1700);
   });
@@ -324,10 +331,15 @@ function selectLevel(levelNumber) {
 
 function resetGame(startImmediately = false) {
   gameStarted = startImmediately;
+  gamePaused = false;
+  lastTime = performance.now();
   tutorialStep = 0;
   instructionScreen.hidden = startImmediately;
+  pauseScreen.hidden = true;
+  pauseButton.hidden = !startImmediately;
   document.body.classList.toggle('instructions-open', !startImmediately);
   keys.clear();
+  touchButtons.forEach((button) => button.classList.remove('is-pressed'));
   mechanismActive = false;
   timingPuzzleComplete = false;
   carriageSwitchComplete = false;
@@ -432,6 +444,67 @@ function startGame() {
   loadLevel(selectedLevelNumber, true);
   startMusic();
   canvas.focus();
+  ensureGameFrame();
+}
+
+function pauseGame() {
+  if (!gameStarted || gamePaused || won) return;
+  gamePaused = true;
+  keys.clear();
+  touchButtons.forEach((button) => button.classList.remove('is-pressed'));
+  stopMusic();
+  if (masterGain && audioContext && audioContext.state !== 'closed') {
+    masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.015);
+  }
+  lastTime = 0;
+  pauseScreen.hidden = false;
+  resumeButton.focus();
+  stopGameFrame();
+}
+
+function resumeGame() {
+  if (!gameStarted || !gamePaused) return;
+  gamePaused = false;
+  pauseScreen.hidden = true;
+  lastTime = performance.now();
+  if (soundEnabled && masterGain && audioContext && audioContext.state !== 'closed') {
+    masterGain.gain.setTargetAtTime(0.28, audioContext.currentTime, 0.015);
+  }
+  startMusic();
+  canvas.focus();
+  ensureGameFrame();
+}
+
+function restartCurrentLevel() {
+  resetGame(true);
+  if (soundEnabled && masterGain && audioContext && audioContext.state !== 'closed') {
+    masterGain.gain.setTargetAtTime(0.28, audioContext.currentTime, 0.015);
+  }
+  startMusic();
+  canvas.focus();
+  ensureGameFrame();
+}
+
+function returnToMainMenu() {
+  selectedLevelNumber = currentLevelNumber;
+  updateSelectedLevel();
+  stopMusic();
+  if (soundEnabled && masterGain && audioContext && audioContext.state !== 'closed') {
+    masterGain.gain.setTargetAtTime(0.28, audioContext.currentTime, 0.015);
+  }
+  loadLevel(selectedLevelNumber, false);
+  showMenuView('menu-home-view');
+  ensureGameFrame();
+}
+
+function ensureGameFrame() {
+  if (frameRequestId === null) frameRequestId = requestAnimationFrame(drawFrame);
+}
+
+function stopGameFrame() {
+  if (frameRequestId === null) return;
+  cancelAnimationFrame(frameRequestId);
+  frameRequestId = null;
 }
 
 function setMechanismActive(active) {
@@ -593,11 +666,13 @@ function drawBackground() {
     ctx.fillStyle = `rgba(255, 174, 126, ${flicker})`;
     ctx.arc(ember.x, ember.y, ember.radius, 0, Math.PI * 2);
     ctx.fill();
-    ember.y -= ember.speed;
-    ember.x += Math.sin(elapsed * 0.0007 + ember.phase) * 0.12;
-    if (ember.y < 75) {
-      ember.y = HEIGHT - 20;
-      ember.x = (ember.x + 113) % WIDTH;
+    if (gameStarted && !gamePaused) {
+      ember.y -= ember.speed;
+      ember.x += Math.sin(elapsed * 0.0007 + ember.phase) * 0.12;
+      if (ember.y < 75) {
+        ember.y = HEIGHT - 20;
+        ember.x = (ember.x + 113) % WIDTH;
+      }
     }
   });
 }
@@ -1224,6 +1299,7 @@ function checkExit() {
   if (touchingExit && collectedShards === startingShards.length && allSwitchesActivated()) {
     won = true;
     nextLevelButton.hidden = currentLevelNumber !== 1;
+    pauseButton.hidden = true;
     playSoundEffect('levelComplete');
     messageText.textContent = currentLevelNumber === 1 ? 'Level 1 complete!' : 'Level 2 complete!';
     message.classList.remove('is-hidden');
@@ -1242,9 +1318,10 @@ function checkExit() {
 }
 
 function drawFrame(timestamp) {
+  frameRequestId = null;
   const delta = Math.min(timestamp - lastTime || 16, 32);
   lastTime = timestamp;
-  if (gameStarted) {
+  if (gameStarted && !gamePaused) {
     elapsed += delta;
     updatePlatforms();
     updateTimingUI();
@@ -1261,16 +1338,23 @@ function drawFrame(timestamp) {
   drawPlayer();
   if (won) drawWinScreen();
 
-  requestAnimationFrame(drawFrame);
+  if (!gamePaused) ensureGameFrame();
 }
 
 window.addEventListener('keydown', (event) => {
-  if (!gameStarted) return;
-  if (event.key.toLowerCase() === 'e' && !event.repeat) {
+  const key = event.key.toLowerCase();
+  if (gameStarted && !event.repeat && (key === 'escape' || key === 'p')) {
+    event.preventDefault();
+    if (gamePaused) resumeGame();
+    else pauseGame();
+    return;
+  }
+  if (!gameStarted || gamePaused) return;
+  if (key === 'e' && !event.repeat) {
     setMechanismActive(!mechanismActive);
     return;
   }
-  if (event.key.toLowerCase() === 'f' && !event.repeat) {
+  if (key === 'f' && !event.repeat) {
     activateTimingSwitch();
     return;
   }
@@ -1309,8 +1393,12 @@ mechanismSlideButtons.forEach((button) => {
   button.addEventListener('click', () => slidePendulum(Number(button.dataset.slide)));
 });
 
-restartButton.addEventListener('click', () => resetGame(true));
+restartButton.addEventListener('click', restartCurrentLevel);
 nextLevelButton.addEventListener('click', () => loadLevel(2, true, true));
+pauseButton.addEventListener('click', pauseGame);
+resumeButton.addEventListener('click', resumeGame);
+pausedRestartButton.addEventListener('click', restartCurrentLevel);
+mainMenuButton.addEventListener('click', returnToMainMenu);
 playButton.addEventListener('click', startGame);
 showInstructionsButton.addEventListener('click', () => showMenuView('menu-instructions-view'));
 showLevelsButton.addEventListener('click', () => showMenuView('menu-levels-view'));
@@ -1331,4 +1419,4 @@ document.querySelectorAll('button').forEach((button) => {
 updateSoundControl();
 updateSelectedLevel();
 loadLevel(1, false);
-requestAnimationFrame(drawFrame);
+ensureGameFrame();

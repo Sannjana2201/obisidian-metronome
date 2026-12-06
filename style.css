@@ -335,6 +335,118 @@ body.instructions-open {
   line-height: 1.45;
 }
 
+.pause-screen {
+  position: fixed;
+  z-index: 21;
+  inset: 0;
+  display: grid;
+  overflow-y: auto;
+  place-items: center;
+  padding: 22px;
+  background: rgba(11, 10, 17, 0.84);
+  backdrop-filter: blur(10px);
+}
+
+.pause-screen[hidden] {
+  display: none;
+}
+
+.pause-card {
+  width: min(390px, 100%);
+  padding: 30px;
+  border: 1px solid #494052;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(125, 99, 164, 0.22), transparent 60%),
+    #191821;
+  box-shadow: 0 30px 100px rgba(0, 0, 0, 0.55);
+  text-align: center;
+  animation: menu-reveal 220ms ease both;
+}
+
+.pause-card h2 {
+  margin: 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+
+.pause-card .instruction-intro {
+  margin: 8px 0 20px;
+}
+
+.pause-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.pause-resume-button,
+.pause-action-button {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid #494453;
+  border-radius: 8px;
+  background: #23212c;
+  color: #e2ddea;
+  cursor: pointer;
+  font-size: 12px;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.pause-resume-button {
+  border-color: #8d79be;
+  background: linear-gradient(110deg, #65538c, #423b61);
+  color: #fff;
+  font-weight: 700;
+}
+
+.pause-resume-button span {
+  margin-left: 7px;
+  color: #c9f4ff;
+}
+
+.pause-resume-button:hover,
+.pause-action-button:hover,
+.pause-resume-button:focus-visible,
+.pause-action-button:focus-visible {
+  transform: translateY(-1px);
+  border-color: #b6a4ff;
+  outline: 2px solid rgba(195, 173, 243, 0.6);
+  outline-offset: 2px;
+}
+
+.pause-hint {
+  margin: 18px 0 0;
+  color: #9c97a8;
+  font-size: 10px;
+}
+
+.pause-hint kbd {
+  margin: 0 2px;
+}
+
+.pause-button {
+  padding: 9px 11px;
+  border: 1px solid #4b5360;
+  border-radius: 8px;
+  background: #20232d;
+  color: #c9edf5;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.pause-button:hover,
+.pause-button:focus-visible {
+  border-color: #83cfe3;
+  background: #28333c;
+  outline: none;
+}
+
+.pause-button[hidden] {
+  display: none;
+}
+
 @keyframes menu-reveal {
   from {
     transform: translateY(8px);
@@ -1144,6 +1256,15 @@ canvas {
   .restart-button {
     padding: 7px 9px;
     font-size: 11px;
+  }
+
+  .pause-button {
+    padding: 7px 8px;
+    font-size: 10px;
+  }
+
+  .pause-card {
+    padding: 24px 20px;
   }
 
   .game-message {

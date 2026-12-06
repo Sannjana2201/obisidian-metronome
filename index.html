@@ -97,6 +97,20 @@
       </div>
     </section>
 
+    <section class="pause-screen" id="pause-screen" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+      <div class="pause-card">
+        <p class="instruction-eyebrow"><span aria-hidden="true">✦</span> ADVENTURE PAUSED</p>
+        <h2 id="pause-title" tabindex="-1">Take a breath.</h2>
+        <p class="instruction-intro">The cavern will wait for you.</p>
+        <div class="pause-actions">
+          <button class="pause-resume-button" id="resume-game" type="button">Resume <span aria-hidden="true">▶</span></button>
+          <button class="pause-action-button" id="restart-paused" type="button">Restart level</button>
+          <button class="pause-action-button" id="main-menu-paused" type="button">Main menu</button>
+        </div>
+        <p class="pause-hint">Press <kbd>Esc</kbd> or <kbd>P</kbd> to resume</p>
+      </div>
+    </section>
+
     <header class="game-header">
       <a class="brand" href="#" aria-label="Vitric Adventure home">
         <span class="brand-mark" aria-hidden="true">V</span>
@@ -130,6 +144,7 @@
         </div>
         <div class="scene-actions">
           <button class="next-level-button" id="next-level" type="button" hidden>Next level <span aria-hidden="true">→</span></button>
+          <button class="pause-button" id="pause-game" type="button" aria-label="Pause game" hidden><span aria-hidden="true">Ⅱ</span> Pause</button>
           <button class="restart-button" id="restart-button" type="button" aria-label="Restart level">
             <span aria-hidden="true">↻</span> Restart
           </button>
