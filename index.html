@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#11131b">
+  <title>Vitric Adventure</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="game-header">
+      <a class="brand" href="#" aria-label="Vitric Adventure home">
+        <span class="brand-mark" aria-hidden="true">V</span>
+        <span>VITRIC <strong>ADVENTURE</strong></span>
+      </a>
+      <div class="game-stats" aria-live="polite">
+        <span class="stat-label">GLASS SHARDS</span>
+        <span class="shard-count"><span aria-hidden="true">◆</span> <span id="shard-count">0</span> / 3</span>
+      </div>
+    </header>
+
+    <section class="game-card" aria-label="Vitric Adventure game">
+      <div class="scene-heading">
+        <div>
+          <p class="eyebrow">THE OBSIDIAN CAVERN</p>
+          <h1>Find your way through the glass.</h1>
+        </div>
+        <button class="restart-button" id="restart-button" type="button" aria-label="Restart game">
+          <span aria-hidden="true">↻</span> Restart
+        </button>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="game-canvas" width="960" height="540" aria-label="Platform puzzle. Move with A and D or arrow keys, jump with W, up, or space. Collect three shards and reach the glowing exit.">
+          Your browser does not support HTML Canvas.
+        </canvas>
+        <div class="game-message" id="game-message" role="status" aria-live="polite">
+          <span class="message-icon" aria-hidden="true">✦</span>
+          <span id="message-text">Collect all 3 shards and find the exit.</span>
+        </div>
+      </div>
+      <footer class="game-footer">
+        <p><span class="key">A</span> <span class="key">D</span> or <span class="key">←</span> <span class="key">→</span> <span class="hint">Move</span></p>
+        <p><span class="key key-wide">SPACE</span> or <span class="key">W</span> <span class="hint">Jump</span></p>
+        <p class="footer-note">Careful — the glass is sharp.</p>
+      </footer>
+    </section>
+    <p class="page-note">A little adventure beneath the earth.</p>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>

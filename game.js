@@ -1,0 +1,322 @@
+// Vitric Adventure: a small platform game drawn with the Canvas API.
+const canvas = document.querySelector('#game-canvas');
+const ctx = canvas.getContext('2d');
+const shardCountLabel = document.querySelector('#shard-count');
+const message = document.querySelector('#game-message');
+const messageText = document.querySelector('#message-text');
+const restartButton = document.querySelector('#restart-button');
+
+const WIDTH = canvas.width;
+const HEIGHT = canvas.height;
+const FLOOR_Y = 480;
+const GRAVITY = 0.55;
+const MOVE_SPEED = 3.2;
+const JUMP_SPEED = -11.8;
+
+const platforms = [
+  { x: 0, y: FLOOR_Y, width: WIDTH, height: 60 },
+  { x: 155, y: 400, width: 145, height: 18 },
+  { x: 365, y: 335, width: 135, height: 18 },
+  { x: 545, y: 400, width: 145, height: 18 },
+  { x: 715, y: 315, width: 130, height: 18 },
+];
+
+const startingShards = [
+  { x: 225, y: 365 },
+  { x: 430, y: 300 },
+  { x: 765, y: 280 },
+];
+
+const keys = new Set();
+const embers = Array.from({ length: 28 }, (_, index) => ({
+  x: (index * 137 + 43) % WIDTH,
+  y: (index * 83 + 17) % HEIGHT,
+  radius: 1 + (index % 3) * 0.45,
+  speed: 0.25 + (index % 4) * 0.12,
+  phase: index * 1.7,
+}));
+
+let player;
+let shards;
+let collectedShards;
+let won;
+let lastTime = 0;
+let elapsed = 0;
+
+function resetGame() {
+  player = { x: 55, y: FLOOR_Y - 36, width: 26, height: 36, velocityX: 0, velocityY: 0, grounded: true };
+  shards = startingShards.map((shard) => ({ ...shard, collected: false }));
+  collectedShards = 0;
+  won = false;
+  shardCountLabel.textContent = collectedShards;
+  messageText.textContent = 'Collect all 3 shards and find the exit.';
+  message.classList.remove('is-hidden');
+}
+
+function drawBackground() {
+  const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+  sky.addColorStop(0, '#171522');
+  sky.addColorStop(0.58, '#292033');
+  sky.addColorStop(1, '#4d2633');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // Distant volcanic ridges.
+  drawRidge('#211d2b', 355, [0, 75, 135, 250, 315, 408, 495, 598, 690, 790, 875, 960]);
+  drawRidge('#29212e', 415, [0, 100, 175, 250, 365, 435, 525, 615, 700, 815, 900, 960]);
+
+  const glow = ctx.createRadialGradient(725, 435, 8, 725, 435, 330);
+  glow.addColorStop(0, 'rgba(255, 104, 67, 0.22)');
+  glow.addColorStop(1, 'rgba(255, 83, 49, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(350, 130, 610, 410);
+
+  embers.forEach((ember) => {
+    const flicker = 0.45 + Math.sin(elapsed * 0.0015 + ember.phase) * 0.25;
+    ctx.beginPath();
+    ctx.fillStyle = `rgba(255, 157, 111, ${flicker})`;
+    ctx.arc(ember.x, ember.y, ember.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ember.y -= ember.speed;
+    ember.x += Math.sin(elapsed * 0.0007 + ember.phase) * 0.12;
+    if (ember.y < 75) {
+      ember.y = HEIGHT - 20;
+      ember.x = (ember.x + 113) % WIDTH;
+    }
+  });
+}
+
+function drawRidge(color, baseY, points) {
+  ctx.beginPath();
+  ctx.moveTo(points[0], HEIGHT);
+  ctx.lineTo(points[0], baseY + 36);
+  points.forEach((x, index) => {
+    const peak = index % 2 === 0 ? baseY - (index % 3) * 12 : baseY + 32;
+    ctx.lineTo(x, peak);
+  });
+  ctx.lineTo(WIDTH, HEIGHT);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function drawPlatforms() {
+  platforms.forEach((platform, index) => {
+    const isFloor = index === 0;
+    const faceGradient = ctx.createLinearGradient(0, platform.y, 0, platform.y + platform.height + 24);
+    faceGradient.addColorStop(0, isFloor ? '#393344' : '#373044');
+    faceGradient.addColorStop(1, isFloor ? '#201d2b' : '#211e2c');
+
+    ctx.fillStyle = faceGradient;
+    ctx.fillRect(platform.x, platform.y, platform.width, platform.height + (isFloor ? 60 : 16));
+    ctx.fillStyle = isFloor ? '#a58dc0' : '#b5a2c9';
+    ctx.fillRect(platform.x, platform.y, platform.width, 3);
+    ctx.fillStyle = 'rgba(218, 196, 255, 0.28)';
+    ctx.fillRect(platform.x, platform.y + 3, platform.width, 1);
+
+    if (!isFloor) {
+      ctx.beginPath();
+      ctx.moveTo(platform.x + 12, platform.y + 18);
+      ctx.lineTo(platform.x + 27, platform.y + 18);
+      ctx.lineTo(platform.x + 21, platform.y + 26);
+      ctx.closePath();
+      ctx.fillStyle = '#211e2c';
+      ctx.fill();
+    }
+  });
+
+  // Glowing seams in the volcanic floor.
+  for (let x = 25; x < WIDTH; x += 103) {
+    ctx.beginPath();
+    ctx.moveTo(x, FLOOR_Y + 18);
+    ctx.lineTo(x + 13, FLOOR_Y + 31);
+    ctx.lineTo(x + 9, FLOOR_Y + 43);
+    ctx.strokeStyle = 'rgba(255, 111, 77, 0.36)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
+
+function drawShard(shard, index) {
+  if (shard.collected) return;
+  const bob = Math.sin(elapsed * 0.003 + index * 2) * 4;
+  const x = shard.x;
+  const y = shard.y + bob;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.PI / 4);
+  ctx.shadowColor = '#c9a8ff';
+  ctx.shadowBlur = 17;
+  ctx.fillStyle = '#d5c1ff';
+  ctx.fillRect(-7, -7, 14, 14);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#a787ec';
+  ctx.fillRect(-3, -3, 6, 6);
+  ctx.restore();
+}
+
+function drawExit() {
+  const ready = collectedShards === startingShards.length;
+  const pulse = 0.55 + Math.sin(elapsed * 0.004) * 0.12;
+  ctx.save();
+  ctx.shadowColor = ready ? '#a8ffd4' : '#a584d7';
+  ctx.shadowBlur = ready ? 24 : 14;
+  ctx.fillStyle = ready ? `rgba(151, 255, 208, ${pulse})` : 'rgba(175, 142, 223, 0.65)';
+  ctx.beginPath();
+  ctx.roundRect(888, 414, 42, 66, 20, 20);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#292033';
+  ctx.beginPath();
+  ctx.roundRect(895, 421, 28, 59, 15, 15);
+  ctx.fill();
+  ctx.fillStyle = ready ? '#bdffe0' : '#b89de2';
+  ctx.beginPath();
+  ctx.arc(917, 450, 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPlayer() {
+  const x = player.x;
+  const y = player.y;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(17, 15, 24, 0.55)';
+  ctx.shadowBlur = 7;
+  ctx.shadowOffsetY = 4;
+  ctx.fillStyle = '#d7e6ea';
+  ctx.beginPath();
+  ctx.roundRect(x, y + 9, player.width, player.height - 9, 8, 8);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+
+  ctx.fillStyle = '#f2fbf6';
+  ctx.beginPath();
+  ctx.arc(x + 13, y + 10, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#493f5c';
+  const facing = player.velocityX < 0 ? -1 : 1;
+  ctx.beginPath();
+  ctx.arc(x + 14 + facing * 3, y + 10, 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#9b81d8';
+  ctx.fillRect(x + 4, y + 23, 18, 5);
+  ctx.restore();
+}
+
+function drawWinScreen() {
+  ctx.fillStyle = 'rgba(15, 13, 22, 0.72)';
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#d7c8ff';
+  ctx.font = '500 16px "DM Mono", monospace';
+  ctx.fillText('CAVERN CLEARED', WIDTH / 2, HEIGHT / 2 - 22);
+  ctx.fillStyle = '#fffaff';
+  ctx.font = '600 38px "Space Grotesk", sans-serif';
+  ctx.fillText('You found your way out.', WIDTH / 2, HEIGHT / 2 + 25);
+  ctx.fillStyle = '#c8c0d2';
+  ctx.font = '15px "DM Sans", sans-serif';
+  ctx.fillText('Press Restart to play again', WIDTH / 2, HEIGHT / 2 + 60);
+}
+
+function movePlayer() {
+  if (won) return;
+
+  const movingLeft = keys.has('ArrowLeft') || keys.has('a') || keys.has('A');
+  const movingRight = keys.has('ArrowRight') || keys.has('d') || keys.has('D');
+  player.velocityX = (Number(movingRight) - Number(movingLeft)) * MOVE_SPEED;
+
+  if ((keys.has('ArrowUp') || keys.has('w') || keys.has('W') || keys.has(' ')) && player.grounded) {
+    player.velocityY = JUMP_SPEED;
+    player.grounded = false;
+  }
+
+  player.x += player.velocityX;
+  player.x = Math.max(0, Math.min(WIDTH - player.width, player.x));
+
+  const previousBottom = player.y + player.height;
+  player.velocityY += GRAVITY;
+  player.y += player.velocityY;
+  player.grounded = false;
+
+  if (player.velocityY >= 0) {
+    platforms.forEach((platform) => {
+      const currentBottom = player.y + player.height;
+      const overlapsPlatform = player.x + player.width > platform.x && player.x < platform.x + platform.width;
+      if (overlapsPlatform && previousBottom <= platform.y && currentBottom >= platform.y) {
+        player.y = platform.y - player.height;
+        player.velocityY = 0;
+        player.grounded = true;
+      }
+    });
+  }
+
+  if (player.y > HEIGHT + 60) {
+    player.x = 55;
+    player.y = FLOOR_Y - player.height;
+    player.velocityY = 0;
+  }
+
+  collectShards();
+  checkExit();
+}
+
+function collectShards() {
+  shards.forEach((shard) => {
+    const closeX = player.x + player.width > shard.x - 12 && player.x < shard.x + 12;
+    const closeY = player.y + player.height > shard.y - 12 && player.y < shard.y + 12;
+    if (!shard.collected && closeX && closeY) {
+      shard.collected = true;
+      collectedShards += 1;
+      shardCountLabel.textContent = collectedShards;
+      messageText.textContent = collectedShards === startingShards.length
+        ? 'All shards found — the exit is open!'
+        : 'A glass shard found!';
+      message.classList.remove('is-hidden');
+    }
+  });
+}
+
+function checkExit() {
+  const touchingExit = player.x + player.width > 888 && player.x < 930
+    && player.y + player.height > 414;
+  if (touchingExit && collectedShards === startingShards.length) {
+    won = true;
+    messageText.textContent = 'The cavern is behind you.';
+    message.classList.remove('is-hidden');
+  } else if (touchingExit && collectedShards < startingShards.length) {
+    messageText.textContent = 'The exit needs all 3 glass shards.';
+    message.classList.remove('is-hidden');
+  }
+}
+
+function drawFrame(timestamp) {
+  const delta = Math.min(timestamp - lastTime || 16, 32);
+  lastTime = timestamp;
+  elapsed += delta;
+  movePlayer();
+
+  drawBackground();
+  drawPlatforms();
+  drawExit();
+  shards.forEach(drawShard);
+  drawPlayer();
+  if (won) drawWinScreen();
+
+  requestAnimationFrame(drawFrame);
+}
+
+window.addEventListener('keydown', (event) => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', ' '].includes(event.key)) event.preventDefault();
+  keys.add(event.key);
+});
+
+window.addEventListener('keyup', (event) => keys.delete(event.key));
+window.addEventListener('blur', () => keys.clear());
+restartButton.addEventListener('click', resetGame);
+
+resetGame();
+requestAnimationFrame(drawFrame);
