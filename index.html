@@ -44,20 +44,23 @@
         <span>VITRIC <strong>ADVENTURE</strong></span>
       </a>
       <div class="game-stats" aria-live="polite">
-        <span class="stat-label">GLASS SHARD</span>
-        <span class="shard-count"><span aria-hidden="true">◆</span> <span id="shard-count">0</span> / 1</span>
+        <span class="stat-label" id="shard-label">GLASS SHARD</span>
+        <span class="shard-count"><span aria-hidden="true">◆</span> <span id="shard-count">0</span> / <span id="shard-total">1</span></span>
       </div>
     </header>
 
     <section class="game-card" aria-label="Vitric Adventure game">
       <div class="scene-heading">
         <div>
-          <p class="eyebrow">LEVEL 1 · TUTORIAL</p>
-          <h1>Your first steps through the cavern.</h1>
+          <p class="eyebrow" id="level-label">LEVEL 1 · TUTORIAL</p>
+          <h1 id="level-title">Your first steps through the cavern.</h1>
         </div>
-        <button class="restart-button" id="restart-button" type="button" aria-label="Restart game">
-          <span aria-hidden="true">↻</span> Restart
-        </button>
+        <div class="scene-actions">
+          <button class="next-level-button" id="next-level" type="button" hidden>Next level <span aria-hidden="true">→</span></button>
+          <button class="restart-button" id="restart-button" type="button" aria-label="Restart level">
+            <span aria-hidden="true">↻</span> Restart
+          </button>
+        </div>
       </div>
       <div class="canvas-wrap">
         <canvas id="game-canvas" width="960" height="540" aria-label="Level 1 tutorial with stationary platforms, a swinging crystal pendulum, one timing switch and an exit. Move with A and D, arrow keys, or touch controls. Jump with W, up, or space. Press F or activate the switch when the moving platform reaches its target. Find the shard and reach the exit.">
@@ -71,7 +74,7 @@
       <section class="timing-panel" aria-label="Moving platform timing switch">
         <div class="timing-copy">
           <span class="timing-label">ANCIENT TIMING SWITCH</span>
-          <p>Activate when the moving platform lines up with the glowing marker.</p>
+          <p id="timing-instruction">Activate when the moving platform lines up with the glowing marker.</p>
         </div>
         <div class="timing-actions">
           <span class="timing-status" id="timing-status" aria-live="polite">Waiting for the marker</span>
@@ -83,7 +86,7 @@
       <section class="mechanism-panel" aria-label="Pendulum mechanism controls">
         <div class="mechanism-copy">
           <span class="mechanism-label">CRYSTAL CARRIAGE</span>
-          <p>Activate the track, then slide the swinging crystal.</p>
+          <p id="carriage-instruction">Optional: activate the track and slide the swinging crystal.</p>
         </div>
         <div class="mechanism-actions">
           <span class="mechanism-status" id="mechanism-status" aria-live="polite">Offline</span>

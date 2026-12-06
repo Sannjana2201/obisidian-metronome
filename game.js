@@ -2,9 +2,14 @@
 const canvas = document.querySelector('#game-canvas');
 const ctx = canvas.getContext('2d');
 const shardCountLabel = document.querySelector('#shard-count');
+const shardTotalLabel = document.querySelector('#shard-total');
+const shardNameLabel = document.querySelector('#shard-label');
 const message = document.querySelector('#game-message');
 const messageText = document.querySelector('#message-text');
 const restartButton = document.querySelector('#restart-button');
+const nextLevelButton = document.querySelector('#next-level');
+const levelLabel = document.querySelector('#level-label');
+const levelTitle = document.querySelector('#level-title');
 const touchButtons = document.querySelectorAll('.touch-button');
 const mechanismToggle = document.querySelector('#mechanism-toggle');
 const mechanismToggleLabel = document.querySelector('#mechanism-toggle-label');
@@ -13,6 +18,8 @@ const mechanismSlideButtons = document.querySelectorAll('[data-slide]');
 const timingStatus = document.querySelector('#timing-status');
 const timingSwitch = document.querySelector('#timing-switch');
 const timingButtonLabel = document.querySelector('#timing-button-label');
+const timingInstruction = document.querySelector('#timing-instruction');
+const carriageInstruction = document.querySelector('#carriage-instruction');
 const instructionScreen = document.querySelector('#instruction-screen');
 const startGameButton = document.querySelector('#start-game');
 
@@ -23,19 +30,56 @@ const GRAVITY = 0.55;
 const MOVE_SPEED = 3.2;
 const JUMP_SPEED = -11.8;
 
-const platforms = [
-  { x: 0, y: FLOOR_Y, width: WIDTH, height: 60 },
-  { x: 155, y: 400, width: 145, height: 18 },
-  { x: 365, y: 335, width: 135, height: 18 },
-  { x: 545, y: 400, width: 145, height: 18 },
-  { x: 715, y: 315, width: 130, height: 18 },
-  { x: 430, y: 430, width: 90, height: 16, moving: true, timingTarget: true, baseX: 430, travel: 40, speed: 0.0008, phase: 0.7 },
-  { x: 805, y: 240, width: 92, height: 16 },
-];
+const LEVELS = {
+  1: {
+    label: 'LEVEL 1 · TUTORIAL',
+    title: 'Your first steps through the cavern.',
+    startMessage: 'Step 1: Move right and jump onto the first ledge.',
+    timingPrompt: 'Activate when the moving platform lines up with the glowing marker.',
+    carriagePrompt: 'Optional: activate the track and slide the swinging crystal.',
+    timingTolerance: 10,
+    requiresCarriageSwitch: false,
+    pendulum: { pivotX: 625, trackMinX: 530, trackMaxX: 720, switchTargetX: null },
+    platforms: [
+      { x: 0, y: FLOOR_Y, width: WIDTH, height: 60 },
+      { x: 155, y: 400, width: 145, height: 18 },
+      { x: 365, y: 335, width: 135, height: 18 },
+      { x: 545, y: 400, width: 145, height: 18 },
+      { x: 715, y: 315, width: 130, height: 18 },
+      { x: 430, y: 430, width: 90, height: 16, moving: true, timingTarget: true, baseX: 430, travel: 40, speed: 0.0008, phase: 0.7, targetOffset: -0.55 },
+      { x: 805, y: 240, width: 92, height: 16 },
+    ],
+    shards: [{ x: 225, y: 365 }],
+  },
+  2: {
+    label: 'LEVEL 2 · ECHOING CHAMBER',
+    title: 'Two currents. One perfect moment.',
+    startMessage: 'Level 2: Find both shards. Set the timing and carriage switches.',
+    timingPrompt: 'Switch 1: activate when the moving platform lines up with the gold marker.',
+    carriagePrompt: 'Switch 2: activate the carriage and slide it to the gold marker.',
+    timingTolerance: 12,
+    requiresCarriageSwitch: true,
+    pendulum: { pivotX: 620, trackMinX: 510, trackMaxX: 760, switchTargetX: 710 },
+    platforms: [
+      { x: 0, y: FLOOR_Y, width: WIDTH, height: 60 },
+      { x: 125, y: 410, width: 120, height: 18 },
+      { x: 300, y: 340, width: 115, height: 18 },
+      { x: 575, y: 300, width: 110, height: 18 },
+      { x: 815, y: 390, width: 100, height: 18 },
+      { x: 430, y: 375, width: 100, height: 16, moving: true, timingTarget: true, baseX: 430, travel: 40, speed: 0.0011, phase: 0.7, targetOffset: -0.55 },
+      { x: 685, y: 350, width: 92, height: 16, moving: true, baseX: 685, travel: 30, speed: 0.0018, phase: 2.1 },
+    ],
+    shards: [{ x: 185, y: 375 }, { x: 620, y: 265 }],
+  },
+};
 
-const timingPlatform = platforms.find((platform) => platform.timingTarget);
-const TIMING_TARGET_X = timingPlatform.baseX - timingPlatform.travel * 0.55 + timingPlatform.width / 2;
-const TIMING_TOLERANCE = 10;
+let currentLevelNumber = 1;
+let currentLevel = LEVELS[currentLevelNumber];
+let platforms = [];
+let startingShards = [];
+let timingPlatform;
+let timingTargetX = 0;
+let timingTolerance = currentLevel.timingTolerance;
 
 const pendulum = {
   pivotX: 625,
@@ -48,16 +92,14 @@ const pendulum = {
   trackMinX: 530,
   trackMaxX: 720,
   targetPivotX: 625,
+  switchTargetX: null,
 };
 
 let mechanismActive = false;
 let timingPuzzleComplete = false;
+let carriageSwitchComplete = false;
 let timingFeedback = '';
 let timingFeedbackUntil = 0;
-
-const startingShards = [
-  { x: 225, y: 365 },
-];
 
 const keys = new Set();
 const embers = Array.from({ length: 28 }, (_, index) => ({
@@ -85,10 +127,14 @@ function resetGame(startImmediately = false) {
   keys.clear();
   mechanismActive = false;
   timingPuzzleComplete = false;
+  carriageSwitchComplete = false;
   timingFeedback = '';
   timingFeedbackUntil = 0;
-  pendulum.pivotX = 625;
-  pendulum.targetPivotX = 625;
+  pendulum.pivotX = currentLevel.pendulum.pivotX;
+  pendulum.targetPivotX = currentLevel.pendulum.pivotX;
+  pendulum.trackMinX = currentLevel.pendulum.trackMinX;
+  pendulum.trackMaxX = currentLevel.pendulum.trackMaxX;
+  pendulum.switchTargetX = currentLevel.pendulum.switchTargetX;
   pendulum.angle = 0.58;
   pendulum.angularVelocity = 0.1;
   updateMechanismControls();
@@ -114,18 +160,42 @@ function resetGame(startImmediately = false) {
   shards = startingShards.map((shard) => ({ ...shard, collected: false }));
   collectedShards = 0;
   won = false;
+  nextLevelButton.hidden = true;
   shardCountLabel.textContent = collectedShards;
-  messageText.textContent = 'Step 1: Move right and jump onto the first ledge.';
+  shardTotalLabel.textContent = startingShards.length;
+  messageText.textContent = currentLevel.startMessage;
   message.classList.remove('is-hidden');
+}
+
+function loadLevel(levelNumber, startImmediately = true) {
+  currentLevelNumber = levelNumber;
+  currentLevel = LEVELS[levelNumber];
+  platforms = currentLevel.platforms.map((platform) => ({ ...platform }));
+  startingShards = currentLevel.shards.map((shard) => ({ ...shard }));
+  timingPlatform = platforms.find((platform) => platform.timingTarget);
+  timingTargetX = timingPlatform.baseX + timingPlatform.width / 2
+    + timingPlatform.travel * timingPlatform.targetOffset;
+  timingTolerance = currentLevel.timingTolerance;
+  levelLabel.textContent = currentLevel.label;
+  levelTitle.textContent = currentLevel.title;
+  timingInstruction.textContent = currentLevel.timingPrompt;
+  carriageInstruction.textContent = currentLevel.carriagePrompt;
+  shardNameLabel.textContent = startingShards.length === 1 ? 'GLASS SHARD' : 'GLASS SHARDS';
+  shardTotalLabel.textContent = startingShards.length;
+  resetGame(startImmediately);
 }
 
 function updateMechanismControls() {
   mechanismToggle.setAttribute('aria-pressed', String(mechanismActive));
   mechanismToggleLabel.textContent = mechanismActive ? 'Deactivate' : 'Activate';
-  mechanismStatus.textContent = mechanismActive ? 'Active' : 'Offline';
-  mechanismStatus.classList.toggle('is-active', mechanismActive);
+  let status = mechanismActive ? 'Active' : 'Offline';
+  if (currentLevel.requiresCarriageSwitch) {
+    status = carriageSwitchComplete ? 'Switch 2 complete' : mechanismActive ? 'Slide to gold marker' : 'Switch 2 offline';
+  }
+  mechanismStatus.textContent = status;
+  mechanismStatus.classList.toggle('is-active', mechanismActive || carriageSwitchComplete);
   mechanismSlideButtons.forEach((button) => {
-    button.disabled = !mechanismActive;
+    button.disabled = !mechanismActive || (currentLevel.requiresCarriageSwitch && carriageSwitchComplete);
   });
 }
 
@@ -144,13 +214,13 @@ function slidePendulum(direction) {
   if (!mechanismActive) return;
   pendulum.targetPivotX = Math.max(
     pendulum.trackMinX,
-    Math.min(pendulum.trackMaxX, pendulum.targetPivotX + direction * 34),
+    Math.min(pendulum.trackMaxX, pendulum.targetPivotX + direction * 30),
   );
 }
 
 function isTimingPlatformInRange() {
   const platformCenter = timingPlatform.x + timingPlatform.width / 2;
-  return Math.abs(platformCenter - TIMING_TARGET_X) <= TIMING_TOLERANCE;
+  return Math.abs(platformCenter - timingTargetX) <= timingTolerance;
 }
 
 function updateTimingUI() {
@@ -159,7 +229,9 @@ function updateTimingUI() {
   let statusText = 'Wait for the gold marker';
 
   if (timingPuzzleComplete) {
-    statusText = 'Switch activated — exit powered';
+    statusText = currentLevel.requiresCarriageSwitch
+      ? 'Switch 1 set — activate Switch 2'
+      : 'Switch activated — exit powered';
   } else if (showingFeedback) {
     statusText = timingFeedback;
   } else if (inRange) {
@@ -182,7 +254,9 @@ function activateTimingSwitch() {
   if (isTimingPlatformInRange()) {
     timingPuzzleComplete = true;
     timingFeedback = '';
-    messageText.textContent = 'Timing switch activated — the exit is powered!';
+    messageText.textContent = currentLevel.requiresCarriageSwitch
+      ? 'Switch 1 set — activate and align the pendulum for Switch 2!'
+      : 'Timing switch activated — the exit is powered!';
     message.classList.remove('is-hidden');
   } else {
     timingFeedback = 'Not in position — try again';
@@ -194,6 +268,33 @@ function activateTimingSwitch() {
 
 function updateTutorial() {
   if (!gameStarted || won) return;
+
+  if (currentLevelNumber === 2) {
+    if (tutorialStep === 0 && player.platform === platforms[1]) {
+      tutorialStep = 1;
+      messageText.textContent = 'Good landing. Collect both shards across the moving platforms.';
+      message.classList.remove('is-hidden');
+    }
+
+    if (tutorialStep < 2 && collectedShards === startingShards.length) {
+      tutorialStep = 2;
+      messageText.textContent = 'Switch 1: Press F when the timing platform reaches the gold marker.';
+      message.classList.remove('is-hidden');
+    }
+
+    if (tutorialStep === 2 && timingPuzzleComplete) {
+      tutorialStep = 3;
+      messageText.textContent = 'Switch 2: Press E, then slide the pendulum carriage to its gold marker.';
+      message.classList.remove('is-hidden');
+    }
+
+    if (tutorialStep === 3 && carriageSwitchComplete) {
+      tutorialStep = 4;
+      messageText.textContent = 'Both switches are set. Reach the glowing exit!';
+      message.classList.remove('is-hidden');
+    }
+    return;
+  }
 
   if (tutorialStep === 0 && player.platform === platforms[1]) {
     tutorialStep = 1;
@@ -382,14 +483,14 @@ function drawPlatforms() {
         ctx.shadowBlur = inRange ? 15 : 8;
         ctx.fillStyle = inRange ? 'rgba(126, 255, 184, 0.88)' : 'rgba(246, 208, 105, 0.78)';
         ctx.beginPath();
-        ctx.roundRect(TIMING_TARGET_X - 9, trackY - 5, 18, 10, 4, 4);
+        ctx.roundRect(timingTargetX - 9, trackY - 5, 18, 10, 4, 4);
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.strokeStyle = inRange ? '#c8ffdc' : '#ffe9a0';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(TIMING_TARGET_X, platform.y - 15);
-        ctx.lineTo(TIMING_TARGET_X, trackY + 5);
+        ctx.moveTo(timingTargetX, platform.y - 15);
+        ctx.lineTo(timingTargetX, trackY + 5);
         ctx.stroke();
       }
       ctx.restore();
@@ -479,6 +580,15 @@ function updatePendulum(delta) {
     pendulum.angularVelocity += angularAcceleration * step;
     pendulum.angle += pendulum.angularVelocity * step;
   }
+
+  if (currentLevel.requiresCarriageSwitch && mechanismActive && !carriageSwitchComplete
+    && Math.abs(pendulum.targetPivotX - pendulum.switchTargetX) < 1
+    && Math.abs(pendulum.pivotX - pendulum.switchTargetX) < 1) {
+    carriageSwitchComplete = true;
+    updateMechanismControls();
+    messageText.textContent = 'Switch 2 aligned — the pendulum mechanism is set!';
+    message.classList.remove('is-hidden');
+  }
 }
 
 function drawPendulum() {
@@ -502,6 +612,12 @@ function drawPendulum() {
   ctx.moveTo(pendulum.trackMinX, pendulum.pivotY - 20);
   ctx.lineTo(pendulum.trackMaxX, pendulum.pivotY - 20);
   ctx.stroke();
+
+  if (currentLevel.requiresCarriageSwitch) {
+    ctx.strokeStyle = carriageSwitchComplete ? '#a9f3cb' : '#f5d875';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(pendulum.switchTargetX - 18, pendulum.pivotY - 27, 36, 18);
+  }
 
   ctx.fillStyle = '#786b91';
   ctx.fillRect(pendulum.trackMinX - 6, pendulum.pivotY - 24, 6, 12);
@@ -619,7 +735,7 @@ function drawShard(shard, index) {
 }
 
 function drawExit() {
-  const ready = collectedShards === startingShards.length && timingPuzzleComplete;
+  const ready = collectedShards === startingShards.length && allSwitchesActivated();
   const pulse = 0.55 + Math.sin(elapsed * 0.004) * 0.12;
   ctx.save();
   ctx.shadowColor = ready ? '#a8ffd4' : '#a584d7';
@@ -638,6 +754,10 @@ function drawExit() {
   ctx.arc(917, 450, 2, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+}
+
+function allSwitchesActivated() {
+  return timingPuzzleComplete && (!currentLevel.requiresCarriageSwitch || carriageSwitchComplete);
 }
 
 function drawPlayer() {
@@ -739,13 +859,13 @@ function drawWinScreen() {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#d7c8ff';
   ctx.font = '500 16px "DM Mono", monospace';
-  ctx.fillText('CAVERN CLEARED', WIDTH / 2, HEIGHT / 2 - 22);
+  ctx.fillText(currentLevelNumber === 1 ? 'LEVEL 1 COMPLETE' : 'LEVEL 2 COMPLETE', WIDTH / 2, HEIGHT / 2 - 22);
   ctx.fillStyle = '#fffaff';
   ctx.font = '600 38px "Space Grotesk", sans-serif';
-  ctx.fillText('You found your way out.', WIDTH / 2, HEIGHT / 2 + 25);
+  ctx.fillText(currentLevelNumber === 1 ? 'The next chamber awaits.' : 'You mastered the cavern.', WIDTH / 2, HEIGHT / 2 + 25);
   ctx.fillStyle = '#c8c0d2';
   ctx.font = '15px "DM Sans", sans-serif';
-  ctx.fillText('Press Restart to play again', WIDTH / 2, HEIGHT / 2 + 60);
+  ctx.fillText(currentLevelNumber === 1 ? 'Choose Next Level to continue' : 'Press Restart to play again', WIDTH / 2, HEIGHT / 2 + 60);
 }
 
 function movePlayer(frameScale) {
@@ -825,15 +945,21 @@ function collectShards() {
 function checkExit() {
   const touchingExit = player.x + player.width > 888 && player.x < 930
     && player.y + player.height > 414;
-  if (touchingExit && collectedShards === startingShards.length && timingPuzzleComplete) {
+  if (touchingExit && collectedShards === startingShards.length && allSwitchesActivated()) {
     won = true;
-    messageText.textContent = 'The cavern is behind you.';
+    nextLevelButton.hidden = currentLevelNumber !== 1;
+    messageText.textContent = currentLevelNumber === 1 ? 'Level 1 complete!' : 'Level 2 complete!';
     message.classList.remove('is-hidden');
   } else if (touchingExit && collectedShards < startingShards.length) {
-    messageText.textContent = 'Find the glowing shard before leaving.';
+    messageText.textContent = startingShards.length === 1
+      ? 'Find the shard before leaving.'
+      : `Find all ${startingShards.length} shards before leaving.`;
     message.classList.remove('is-hidden');
   } else if (touchingExit && !timingPuzzleComplete) {
     messageText.textContent = 'The exit needs the timing switch.';
+    message.classList.remove('is-hidden');
+  } else if (touchingExit && currentLevel.requiresCarriageSwitch && !carriageSwitchComplete) {
+    messageText.textContent = 'The exit needs Switch 2: align the pendulum carriage.';
     message.classList.remove('is-hidden');
   }
 }
@@ -906,7 +1032,8 @@ mechanismSlideButtons.forEach((button) => {
 });
 
 restartButton.addEventListener('click', () => resetGame(true));
+nextLevelButton.addEventListener('click', () => loadLevel(2, true));
 startGameButton.addEventListener('click', startGame);
 
-resetGame();
+loadLevel(1, false);
 requestAnimationFrame(drawFrame);

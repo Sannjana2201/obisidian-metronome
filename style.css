@@ -283,6 +283,34 @@ button {
   padding: 23px 28px;
 }
 
+.scene-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.next-level-button {
+  padding: 9px 12px;
+  border: 1px solid #5b8b76;
+  border-radius: 8px;
+  background: #20342c;
+  color: #b7f1cf;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.next-level-button:hover,
+.next-level-button:focus-visible {
+  border-color: #8ed4ae;
+  background: #294536;
+  outline: none;
+}
+
+.next-level-button[hidden] {
+  display: none;
+}
+
 .eyebrow {
   margin: 0 0 7px;
   color: #b4a1ed;
