@@ -9,6 +9,35 @@
 </head>
 <body>
   <main class="game-shell">
+    <section class="instruction-screen" id="instruction-screen" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
+      <div class="instruction-card">
+        <p class="instruction-eyebrow"><span aria-hidden="true">✦</span> VITRIC ADVENTURE</p>
+        <h2 id="instructions-title">Ready for the cavern?</h2>
+        <p class="instruction-intro">Collect the glass shards, solve the timing puzzle, and reach the glowing exit.</p>
+
+        <div class="instructions-grid">
+          <section class="instruction-group" aria-labelledby="laptop-instructions">
+            <h3 id="laptop-instructions"><span aria-hidden="true">⌨</span> Laptop players</h3>
+            <p><span class="instruction-icon" aria-hidden="true">↔</span><span><strong>Move</strong> with A/D or ← →</span></p>
+            <p><span class="instruction-icon" aria-hidden="true">↑</span><span><strong>Jump</strong> with W, ↑ or Space</span></p>
+            <p><span class="instruction-icon" aria-hidden="true">◉</span><span>Press <kbd>F</kbd> when the moving platform hits the gold marker</span></p>
+            <p><span class="instruction-icon" aria-hidden="true">◇</span><span>Press <kbd>E</kbd>, then click the arrows to slide the crystal</span></p>
+          </section>
+
+          <section class="instruction-group" aria-labelledby="mobile-instructions">
+            <h3 id="mobile-instructions"><span aria-hidden="true">▣</span> Mobile players</h3>
+            <p><span class="instruction-icon" aria-hidden="true">◀▶</span><span>Hold the left/right touch buttons to move</span></p>
+            <p><span class="instruction-icon" aria-hidden="true">↑</span><span>Tap <strong>JUMP</strong> to leap</span></p>
+            <p><span class="instruction-icon" aria-hidden="true">◉</span><span>Tap the timing switch when the marker glows green</span></p>
+            <p><span class="instruction-icon" aria-hidden="true">◇</span><span>Use the pendulum panel to activate and slide the crystal</span></p>
+          </section>
+        </div>
+
+        <p class="instruction-goal"><span aria-hidden="true">◆</span> Collect all 3 shards and activate the timing switch to open the exit.</p>
+        <button class="start-button" id="start-game" type="button" autofocus>Start adventure <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
     <header class="game-header">
       <a class="brand" href="#" aria-label="Vitric Adventure home">
         <span class="brand-mark" aria-hidden="true">V</span>

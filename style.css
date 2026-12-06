@@ -24,6 +24,173 @@ body {
     #101117;
 }
 
+body.instructions-open {
+  overflow: hidden;
+}
+
+.instruction-screen {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  overflow-y: auto;
+  place-items: center;
+  padding: 22px;
+  background: rgba(11, 10, 17, 0.88);
+  backdrop-filter: blur(12px);
+}
+
+.instruction-screen[hidden] {
+  display: none;
+}
+
+.instruction-card {
+  width: min(660px, 100%);
+  max-height: calc(100vh - 44px);
+  overflow-y: auto;
+  padding: 30px;
+  border: 1px solid #494052;
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(125, 99, 164, 0.2), transparent 58%),
+    #191821;
+  box-shadow: 0 30px 100px rgba(0, 0, 0, 0.55);
+}
+
+.instruction-eyebrow {
+  margin: 0 0 11px;
+  color: #c3adf3;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+}
+
+.instruction-eyebrow span {
+  margin-right: 5px;
+  color: #8edff1;
+}
+
+.instruction-card h2 {
+  margin: 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(26px, 5vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+
+.instruction-intro {
+  margin: 9px 0 23px;
+  color: #aaa6b5;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.instructions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.instruction-group {
+  padding: 15px;
+  border: 1px solid #34313e;
+  border-radius: 11px;
+  background: rgba(31, 29, 39, 0.8);
+}
+
+.instruction-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 13px;
+  color: #e9e4f0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.instruction-group h3 span {
+  color: #a9dff0;
+  font-size: 17px;
+}
+
+.instruction-group p {
+  display: grid;
+  grid-template-columns: 23px 1fr;
+  align-items: start;
+  gap: 8px;
+  margin: 10px 0 0;
+  color: #bcb8c6;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.instruction-group strong {
+  color: #eeeaf5;
+}
+
+.instruction-icon {
+  color: #c0aafa;
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  text-align: center;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 1px solid #494453;
+  border-radius: 4px;
+  background: #25232d;
+  color: #e9e0ff;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  text-align: center;
+}
+
+.instruction-goal {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 17px 0;
+  color: #d7c8a4;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.instruction-goal span {
+  color: #eacb72;
+}
+
+.start-button {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #9180c3;
+  border-radius: 9px;
+  background: linear-gradient(110deg, #705b9c, #514778);
+  color: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: filter 140ms ease, transform 140ms ease;
+}
+
+.start-button:hover,
+.start-button:focus-visible {
+  filter: brightness(1.15);
+  outline: 2px solid #c3adf3;
+  outline-offset: 3px;
+}
+
+.start-button:active {
+  transform: translateY(1px);
+}
+
 button {
   font: inherit;
 }
@@ -495,6 +662,37 @@ canvas {
 }
 
 @media (max-width: 680px) {
+  .instruction-screen {
+    padding: 12px;
+  }
+
+  .instruction-card {
+    max-height: calc(100vh - 24px);
+    padding: 20px;
+  }
+
+  .instruction-intro {
+    margin-bottom: 16px;
+    font-size: 12px;
+  }
+
+  .instructions-grid {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  .instruction-group {
+    padding: 12px;
+  }
+
+  .instruction-group h3 {
+    margin-bottom: 8px;
+  }
+
+  .instruction-group p {
+    margin-top: 7px;
+  }
+
   .game-shell {
     width: min(100% - 24px, 560px);
     padding-top: 17px;

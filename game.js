@@ -13,6 +13,8 @@ const mechanismSlideButtons = document.querySelectorAll('[data-slide]');
 const timingStatus = document.querySelector('#timing-status');
 const timingSwitch = document.querySelector('#timing-switch');
 const timingButtonLabel = document.querySelector('#timing-button-label');
+const instructionScreen = document.querySelector('#instruction-screen');
+const startGameButton = document.querySelector('#start-game');
 
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
@@ -72,10 +74,15 @@ let player;
 let shards;
 let collectedShards;
 let won;
+let gameStarted = false;
 let lastTime = 0;
 let elapsed = 0;
 
-function resetGame() {
+function resetGame(startImmediately = false) {
+  gameStarted = startImmediately;
+  instructionScreen.hidden = startImmediately;
+  document.body.classList.toggle('instructions-open', !startImmediately);
+  keys.clear();
   mechanismActive = false;
   timingPuzzleComplete = false;
   timingFeedback = '';
@@ -120,6 +127,12 @@ function updateMechanismControls() {
   mechanismSlideButtons.forEach((button) => {
     button.disabled = !mechanismActive;
   });
+}
+
+function startGame() {
+  gameStarted = true;
+  instructionScreen.hidden = true;
+  document.body.classList.remove('instructions-open');
 }
 
 function setMechanismActive(active) {
@@ -805,11 +818,13 @@ function checkExit() {
 function drawFrame(timestamp) {
   const delta = Math.min(timestamp - lastTime || 16, 32);
   lastTime = timestamp;
-  elapsed += delta;
-  updatePlatforms();
-  updateTimingUI();
-  updatePendulum(delta);
-  movePlayer(delta / 16.667);
+  if (gameStarted) {
+    elapsed += delta;
+    updatePlatforms();
+    updateTimingUI();
+    updatePendulum(delta);
+    movePlayer(delta / 16.667);
+  }
 
   drawBackground();
   drawPendulum();
@@ -823,6 +838,7 @@ function drawFrame(timestamp) {
 }
 
 window.addEventListener('keydown', (event) => {
+  if (!gameStarted) return;
   if (event.key.toLowerCase() === 'e' && !event.repeat) {
     setMechanismActive(!mechanismActive);
     return;
@@ -866,7 +882,8 @@ mechanismSlideButtons.forEach((button) => {
   button.addEventListener('click', () => slidePendulum(Number(button.dataset.slide)));
 });
 
-restartButton.addEventListener('click', resetGame);
+restartButton.addEventListener('click', () => resetGame(true));
+startGameButton.addEventListener('click', startGame);
 
 resetGame();
 requestAnimationFrame(drawFrame);
