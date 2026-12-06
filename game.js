@@ -19,6 +19,8 @@ const platforms = [
   { x: 365, y: 335, width: 135, height: 18 },
   { x: 545, y: 400, width: 145, height: 18 },
   { x: 715, y: 315, width: 130, height: 18 },
+  { x: 430, y: 430, width: 90, height: 16, moving: true, baseX: 430, travel: 40, speed: 0.001, phase: 0.7 },
+  { x: 805, y: 240, width: 92, height: 16, moving: true, baseX: 805, travel: 30, speed: 0.0013, phase: 2.1 },
 ];
 
 const startingShards = [
@@ -44,7 +46,22 @@ let lastTime = 0;
 let elapsed = 0;
 
 function resetGame() {
-  player = { x: 55, y: FLOOR_Y - 40, width: 30, height: 40, velocityX: 0, velocityY: 0, grounded: true, facing: 1 };
+  player = {
+    x: 55,
+    y: FLOOR_Y - 40,
+    width: 30,
+    height: 40,
+    velocityX: 0,
+    velocityY: 0,
+    grounded: true,
+    facing: 1,
+    platform: platforms[0],
+  };
+  platforms.forEach((platform) => {
+    if (!platform.moving) return;
+    platform.x = platform.baseX;
+    platform.deltaX = 0;
+  });
   shards = startingShards.map((shard) => ({ ...shard, collected: false }));
   collectedShards = 0;
   won = false;
@@ -184,26 +201,59 @@ function drawFog(x, y, width, height) {
 function drawPlatforms() {
   platforms.forEach((platform, index) => {
     const isFloor = index === 0;
-    const faceGradient = ctx.createLinearGradient(0, platform.y, 0, platform.y + platform.height + 24);
-    faceGradient.addColorStop(0, isFloor ? '#393344' : '#373044');
-    faceGradient.addColorStop(1, isFloor ? '#201d2b' : '#211e2c');
-
-    ctx.fillStyle = faceGradient;
-    ctx.fillRect(platform.x, platform.y, platform.width, platform.height + (isFloor ? 60 : 16));
-    ctx.fillStyle = isFloor ? '#a58dc0' : '#b5a2c9';
-    ctx.fillRect(platform.x, platform.y, platform.width, 3);
-    ctx.fillStyle = 'rgba(218, 196, 255, 0.28)';
-    ctx.fillRect(platform.x, platform.y + 3, platform.width, 1);
-
-    if (!isFloor) {
-      ctx.beginPath();
-      ctx.moveTo(platform.x + 12, platform.y + 18);
-      ctx.lineTo(platform.x + 27, platform.y + 18);
-      ctx.lineTo(platform.x + 21, platform.y + 26);
-      ctx.closePath();
-      ctx.fillStyle = '#211e2c';
-      ctx.fill();
+    if (isFloor) {
+      const floorGradient = ctx.createLinearGradient(0, platform.y, 0, HEIGHT);
+      floorGradient.addColorStop(0, '#393344');
+      floorGradient.addColorStop(1, '#201d2b');
+      ctx.fillStyle = floorGradient;
+      ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+      ctx.fillStyle = '#a58dc0';
+      ctx.fillRect(platform.x, platform.y, platform.width, 3);
+      return;
     }
+
+    const accent = platform.moving ? '#7ce8ff' : '#c3a9ff';
+    const pulse = platform.moving ? 0.82 + Math.sin(elapsed * 0.004 + platform.phase) * 0.18 : 1;
+    const glass = ctx.createLinearGradient(0, platform.y, 0, platform.y + platform.height);
+    glass.addColorStop(0, platform.moving ? '#387d91' : '#655583');
+    glass.addColorStop(0.35, platform.moving ? '#30475e' : '#463d60');
+    glass.addColorStop(1, '#252334');
+
+    ctx.save();
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = platform.moving ? 18 : 9;
+    ctx.beginPath();
+    ctx.moveTo(platform.x + 7, platform.y);
+    ctx.lineTo(platform.x + platform.width - 9, platform.y);
+    ctx.lineTo(platform.x + platform.width, platform.y + 6);
+    ctx.lineTo(platform.x + platform.width - 5, platform.y + platform.height);
+    ctx.lineTo(platform.x + 7, platform.y + platform.height);
+    ctx.lineTo(platform.x, platform.y + 6);
+    ctx.closePath();
+    ctx.fillStyle = glass;
+    ctx.fill();
+    ctx.strokeStyle = platform.moving ? `rgba(124, 232, 255, ${pulse})` : '#a990d5';
+    ctx.lineWidth = platform.moving ? 1.8 : 1.2;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.beginPath();
+    ctx.moveTo(platform.x + 7, platform.y + 1);
+    ctx.lineTo(platform.x + platform.width - 9, platform.y + 1);
+    ctx.lineTo(platform.x + platform.width - 3, platform.y + 5);
+    ctx.lineTo(platform.x + 3, platform.y + 5);
+    ctx.closePath();
+    ctx.fillStyle = platform.moving ? 'rgba(177, 248, 255, 0.72)' : 'rgba(224, 206, 255, 0.58)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(platform.x + 14, platform.y + 7);
+    ctx.lineTo(platform.x + 31, platform.y + 7);
+    ctx.lineTo(platform.x + 22, platform.y + platform.height - 1);
+    ctx.closePath();
+    ctx.fillStyle = platform.moving ? 'rgba(99, 215, 241, 0.24)' : 'rgba(183, 153, 239, 0.22)';
+    ctx.fill();
+    ctx.restore();
   });
 
   // Glowing seams in the volcanic floor.
@@ -216,6 +266,17 @@ function drawPlatforms() {
     ctx.lineWidth = 2;
     ctx.stroke();
   }
+}
+
+function updatePlatforms() {
+  platforms.forEach((platform) => {
+    platform.deltaX = 0;
+    if (!platform.moving) return;
+
+    const previousX = platform.x;
+    platform.x = platform.baseX + Math.sin(elapsed * platform.speed + platform.phase) * platform.travel;
+    platform.deltaX = platform.x - previousX;
+  });
 }
 
 function drawShard(shard, index) {
@@ -370,6 +431,10 @@ function drawWinScreen() {
 function movePlayer(frameScale) {
   if (won) return;
 
+  if (player.grounded && player.platform && player.platform.moving) {
+    player.x += player.platform.deltaX;
+  }
+
   const movingLeft = keys.has('ArrowLeft') || keys.has('a') || keys.has('A');
   const movingRight = keys.has('ArrowRight') || keys.has('d') || keys.has('D');
   const targetVelocityX = (Number(movingRight) - Number(movingLeft)) * MOVE_SPEED;
@@ -381,6 +446,7 @@ function movePlayer(frameScale) {
   if ((keys.has('ArrowUp') || keys.has('w') || keys.has('W') || keys.has(' ')) && player.grounded) {
     player.velocityY = JUMP_SPEED;
     player.grounded = false;
+    player.platform = null;
   }
 
   player.x += player.velocityX * frameScale;
@@ -390,6 +456,7 @@ function movePlayer(frameScale) {
   player.velocityY += GRAVITY * frameScale;
   player.y += player.velocityY * frameScale;
   player.grounded = false;
+  player.platform = null;
 
   if (player.velocityY >= 0) {
     platforms.forEach((platform) => {
@@ -399,6 +466,7 @@ function movePlayer(frameScale) {
         player.y = platform.y - player.height;
         player.velocityY = 0;
         player.grounded = true;
+        player.platform = platform;
       }
     });
   }
@@ -407,6 +475,8 @@ function movePlayer(frameScale) {
     player.x = 55;
     player.y = FLOOR_Y - player.height;
     player.velocityY = 0;
+    player.grounded = true;
+    player.platform = platforms[0];
   }
 
   collectShards();
@@ -446,6 +516,7 @@ function drawFrame(timestamp) {
   const delta = Math.min(timestamp - lastTime || 16, 32);
   lastTime = timestamp;
   elapsed += delta;
+  updatePlatforms();
   movePlayer(delta / 16.667);
 
   drawBackground();
