@@ -5,6 +5,7 @@ const shardCountLabel = document.querySelector('#shard-count');
 const message = document.querySelector('#game-message');
 const messageText = document.querySelector('#message-text');
 const restartButton = document.querySelector('#restart-button');
+const touchButtons = document.querySelectorAll('.touch-button');
 
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
@@ -56,6 +57,7 @@ function resetGame() {
     grounded: true,
     facing: 1,
     platform: platforms[0],
+    jumpKeyWasDown: false,
   };
   platforms.forEach((platform) => {
     if (!platform.moving) return;
@@ -443,11 +445,13 @@ function movePlayer(frameScale) {
   if (!movingLeft && !movingRight && Math.abs(player.velocityX) < 0.04) player.velocityX = 0;
   if (targetVelocityX !== 0) player.facing = Math.sign(targetVelocityX);
 
-  if ((keys.has('ArrowUp') || keys.has('w') || keys.has('W') || keys.has(' ')) && player.grounded) {
+  const jumpKeyDown = keys.has('ArrowUp') || keys.has('w') || keys.has('W') || keys.has(' ');
+  if (jumpKeyDown && !player.jumpKeyWasDown && player.grounded) {
     player.velocityY = JUMP_SPEED;
     player.grounded = false;
     player.platform = null;
   }
+  player.jumpKeyWasDown = jumpKeyDown;
 
   player.x += player.velocityX * frameScale;
   player.x = Math.max(0, Math.min(WIDTH - player.width, player.x));
@@ -535,7 +539,30 @@ window.addEventListener('keydown', (event) => {
 });
 
 window.addEventListener('keyup', (event) => keys.delete(event.key));
-window.addEventListener('blur', () => keys.clear());
+window.addEventListener('blur', () => {
+  keys.clear();
+  touchButtons.forEach((button) => button.classList.remove('is-pressed'));
+});
+
+touchButtons.forEach((button) => {
+  const controlKeys = { left: 'a', right: 'd', jump: ' ' };
+  const key = controlKeys[button.dataset.control];
+  const release = () => {
+    keys.delete(key);
+    button.classList.remove('is-pressed');
+  };
+
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    keys.add(key);
+    button.classList.add('is-pressed');
+    button.setPointerCapture(event.pointerId);
+  });
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('lostpointercapture', release);
+});
+
 restartButton.addEventListener('click', resetGame);
 
 resetGame();

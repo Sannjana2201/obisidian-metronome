@@ -31,13 +31,20 @@
         </button>
       </div>
       <div class="canvas-wrap">
-        <canvas id="game-canvas" width="960" height="540" aria-label="Platform puzzle. Move with A and D or arrow keys, jump with W, up, or space. Collect three shards and reach the glowing exit.">
+        <canvas id="game-canvas" width="960" height="540" aria-label="Platform puzzle. Move with A and D, arrow keys, or touch controls. Jump with W, up, or space. Collect three shards and reach the glowing exit.">
           Your browser does not support HTML Canvas.
         </canvas>
         <div class="game-message" id="game-message" role="status" aria-live="polite">
           <span class="message-icon" aria-hidden="true">✦</span>
           <span id="message-text">Collect all 3 shards and find the exit.</span>
         </div>
+      </div>
+      <div class="touch-controls" role="group" aria-label="Touch controls">
+        <div class="direction-controls">
+          <button class="touch-button" type="button" data-control="left" aria-label="Move left">←</button>
+          <button class="touch-button" type="button" data-control="right" aria-label="Move right">→</button>
+        </div>
+        <button class="touch-button jump-button" type="button" data-control="jump" aria-label="Jump">JUMP</button>
       </div>
       <footer class="game-footer">
         <p><span class="key">A</span> <span class="key">D</span> or <span class="key">←</span> <span class="key">→</span> <span class="hint">Move</span></p>

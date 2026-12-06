@@ -199,6 +199,62 @@ canvas {
   display: none;
 }
 
+.touch-controls {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-top: 1px solid #2a2832;
+  background: #17171f;
+}
+
+.direction-controls {
+  display: flex;
+  gap: 10px;
+}
+
+.touch-button {
+  display: grid;
+  width: 58px;
+  height: 52px;
+  place-items: center;
+  border: 1px solid #494055;
+  border-radius: 12px;
+  background: linear-gradient(155deg, #302a3d, #211f2a);
+  box-shadow: 0 3px 0 #15141c;
+  color: #e4d8ff;
+  cursor: pointer;
+  font-family: 'DM Mono', monospace;
+  font-size: 23px;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-button:hover,
+.touch-button:focus-visible {
+  border-color: #9c83d0;
+  outline: none;
+}
+
+.touch-button.is-pressed,
+.touch-button:active {
+  transform: translateY(2px);
+  border-color: #b6a4ff;
+  background: #433653;
+  box-shadow: 0 1px 0 #15141c;
+}
+
+.jump-button {
+  width: 94px;
+  border-color: #557c91;
+  background: linear-gradient(155deg, #2b5060, #20313d);
+  color: #c4f4ff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
 .game-footer {
   min-height: 59px;
   padding: 0 25px;
@@ -313,6 +369,12 @@ canvas {
 
   .footer-note {
     display: none !important;
+  }
+}
+
+@media (max-width: 680px), (pointer: coarse) {
+  .touch-controls {
+    display: flex;
   }
 }
 
