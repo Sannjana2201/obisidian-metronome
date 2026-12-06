@@ -58,6 +58,10 @@ const FLOOR_Y = 480;
 const GRAVITY = 0.55;
 const MOVE_SPEED = 3.2;
 const JUMP_SPEED = -11.8;
+const backgroundCanvas = document.createElement('canvas');
+backgroundCanvas.width = WIDTH;
+backgroundCanvas.height = HEIGHT;
+const backgroundContext = backgroundCanvas.getContext('2d');
 
 let canvasPixelRatio = 0;
 
@@ -105,10 +109,14 @@ async function toggleFullscreen() {
 }
 
 resizeCanvas();
-window.addEventListener('resize', resizeCanvas);
+window.addEventListener('resize', () => {
+  resizeCanvas();
+  ensureGameFrame();
+});
 document.addEventListener('fullscreenchange', () => {
   updateFullscreenButton();
   resizeCanvas();
+  ensureGameFrame();
 });
 
 const SOUND_EFFECTS = {
@@ -734,46 +742,49 @@ function updateTutorial() {
   }
 }
 
-function drawBackground() {
-  const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+function drawStaticBackground(context) {
+  const sky = context.createLinearGradient(0, 0, 0, HEIGHT);
   sky.addColorStop(0, '#100f1c');
   sky.addColorStop(0.38, '#21192f');
   sky.addColorStop(0.72, '#382235');
   sky.addColorStop(1, '#542938');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  context.fillStyle = sky;
+  context.fillRect(0, 0, WIDTH, HEIGHT);
 
   // Layered obsidian peaks give the cavern a sense of depth.
-  drawRidge('#191726', [
+  drawRidge(context, '#191726', [
     [0, 310], [92, 250], [156, 294], [248, 203], [326, 274],
     [426, 221], [512, 289], [624, 190], [708, 251], [806, 212],
     [884, 278], [960, 228],
   ]);
-  drawRidge('#252032', [
+  drawRidge(context, '#252032', [
     [0, 390], [95, 335], [177, 367], [263, 309], [344, 373],
     [430, 329], [512, 385], [610, 314], [699, 364], [786, 310],
     [870, 368], [960, 318],
   ]);
 
-  const glow = ctx.createRadialGradient(725, 435, 8, 725, 435, 330);
+  const glow = context.createRadialGradient(725, 435, 8, 725, 435, 330);
   glow.addColorStop(0, 'rgba(255, 103, 73, 0.28)');
   glow.addColorStop(1, 'rgba(255, 83, 49, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(350, 130, 610, 410);
+  context.fillStyle = glow;
+  context.fillRect(350, 130, 610, 410);
 
-  drawCrystalCluster(54, 479, 0.82);
-  drawCrystalCluster(926, 478, 0.9);
-  drawCrystalCluster(622, 477, 0.48);
-  fogBanks.forEach((bank) => drawFog(bank));
+  drawCrystalCluster(context, 54, 479, 0.82);
+  drawCrystalCluster(context, 926, 478, 0.9);
+  drawCrystalCluster(context, 622, 477, 0.48);
 
   [190, 748].forEach((x, index) => {
-    const lavaGlow = ctx.createRadialGradient(x, 469, 2, x, 469, 125);
+    const lavaGlow = context.createRadialGradient(x, 469, 2, x, 469, 125);
     lavaGlow.addColorStop(0, index === 0 ? 'rgba(255, 117, 80, 0.22)' : 'rgba(255, 97, 71, 0.25)');
     lavaGlow.addColorStop(1, 'rgba(255, 90, 62, 0)');
-    ctx.fillStyle = lavaGlow;
-    ctx.fillRect(x - 125, 344, 250, 136);
+    context.fillStyle = lavaGlow;
+    context.fillRect(x - 125, 344, 250, 136);
   });
+}
 
+function drawBackground() {
+  ctx.drawImage(backgroundCanvas, 0, 0, WIDTH, HEIGHT);
+  fogBanks.forEach((bank) => drawFog(bank));
   embers.forEach((ember) => {
     const flicker = 0.45 + Math.sin(elapsed * 0.0015 + ember.phase) * 0.25;
     ctx.beginPath();
@@ -791,18 +802,18 @@ function drawBackground() {
   });
 }
 
-function drawRidge(color, points) {
-  ctx.beginPath();
-  ctx.moveTo(points[0][0], HEIGHT);
-  ctx.lineTo(points[0][0], points[0][1]);
-  points.forEach(([x, y]) => ctx.lineTo(x, y));
-  ctx.lineTo(WIDTH, HEIGHT);
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
+function drawRidge(context, color, points) {
+  context.beginPath();
+  context.moveTo(points[0][0], HEIGHT);
+  context.lineTo(points[0][0], points[0][1]);
+  points.forEach(([x, y]) => context.lineTo(x, y));
+  context.lineTo(WIDTH, HEIGHT);
+  context.closePath();
+  context.fillStyle = color;
+  context.fill();
 }
 
-function drawCrystalCluster(x, baseY, scale) {
+function drawCrystalCluster(context, x, baseY, scale) {
   const crystals = [
     { offset: 0, width: 15, height: 45 },
     { offset: 11, width: 19, height: 69 },
@@ -811,41 +822,41 @@ function drawCrystalCluster(x, baseY, scale) {
     { offset: 51, width: 11, height: 31 },
   ];
 
-  ctx.save();
-  ctx.translate(x, baseY);
-  ctx.scale(scale, scale);
+  context.save();
+  context.translate(x, baseY);
+  context.scale(scale, scale);
   crystals.forEach((crystal, index) => {
     const left = crystal.offset;
     const top = -crystal.height;
     const middle = left + crystal.width / 2;
-    const gradient = ctx.createLinearGradient(left, top, left + crystal.width, 0);
+    const gradient = context.createLinearGradient(left, top, left + crystal.width, 0);
     gradient.addColorStop(0, 'rgba(61, 119, 191, 0.3)');
     gradient.addColorStop(0.48, 'rgba(117, 190, 240, 0.72)');
     gradient.addColorStop(1, 'rgba(53, 91, 166, 0.38)');
 
-    ctx.save();
-    ctx.shadowColor = '#55b9ff';
-    ctx.shadowBlur = index % 2 === 0 ? 13 : 7;
-    ctx.beginPath();
-    ctx.moveTo(left, 0);
-    ctx.lineTo(left + 2, top + 8);
-    ctx.lineTo(middle, top);
-    ctx.lineTo(left + crystal.width - 2, top + 10);
-    ctx.lineTo(left + crystal.width, 0);
-    ctx.closePath();
-    ctx.fillStyle = gradient;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.beginPath();
-    ctx.moveTo(middle, top + 2);
-    ctx.lineTo(middle - 2, -3);
-    ctx.lineTo(left + crystal.width * 0.44, -3);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(191, 235, 255, 0.75)';
-    ctx.fill();
-    ctx.restore();
+    context.save();
+    context.shadowColor = '#55b9ff';
+    context.shadowBlur = index % 2 === 0 ? 13 : 7;
+    context.beginPath();
+    context.moveTo(left, 0);
+    context.lineTo(left + 2, top + 8);
+    context.lineTo(middle, top);
+    context.lineTo(left + crystal.width - 2, top + 10);
+    context.lineTo(left + crystal.width, 0);
+    context.closePath();
+    context.fillStyle = gradient;
+    context.fill();
+    context.shadowBlur = 0;
+    context.beginPath();
+    context.moveTo(middle, top + 2);
+    context.lineTo(middle - 2, -3);
+    context.lineTo(left + crystal.width * 0.44, -3);
+    context.closePath();
+    context.fillStyle = 'rgba(191, 235, 255, 0.75)';
+    context.fill();
+    context.restore();
   });
-  ctx.restore();
+  context.restore();
 }
 
 function drawCrystal(crystal, index) {
@@ -1442,7 +1453,7 @@ function drawFrame(timestamp) {
   crystals.forEach(drawCrystal);
   drawPlayer();
 
-  if (!gamePaused && !won && !lost) ensureGameFrame();
+  if (gameStarted && !gamePaused && !won && !lost) ensureGameFrame();
 }
 
 window.addEventListener('keydown', (event) => {
@@ -1544,4 +1555,5 @@ updateSoundControl();
 updateSelectedLevel();
 updateFullscreenButton();
 loadLevel(1, false);
+drawStaticBackground(backgroundContext);
 ensureGameFrame();
