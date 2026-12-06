@@ -44,7 +44,7 @@ let lastTime = 0;
 let elapsed = 0;
 
 function resetGame() {
-  player = { x: 55, y: FLOOR_Y - 36, width: 26, height: 36, velocityX: 0, velocityY: 0, grounded: true };
+  player = { x: 55, y: FLOOR_Y - 40, width: 30, height: 40, velocityX: 0, velocityY: 0, grounded: true, facing: 1 };
   shards = startingShards.map((shard) => ({ ...shard, collected: false }));
   collectedShards = 0;
   won = false;
@@ -260,31 +260,95 @@ function drawExit() {
 }
 
 function drawPlayer() {
-  const x = player.x;
-  const y = player.y;
+  const isWalking = player.grounded && Math.abs(player.velocityX) > 0.35;
+  const pose = player.grounded ? (isWalking ? 'walk' : 'idle') : 'jump';
+  const walkPhase = elapsed * 0.015;
+  const idleBob = pose === 'idle' ? Math.sin(elapsed * 0.004) * 1.1 : 0;
+  const walkBounce = pose === 'walk' ? Math.abs(Math.sin(walkPhase)) * 1.5 : 0;
+  const legSwing = pose === 'walk' ? Math.sin(walkPhase) * 3 : 0;
+  const jumpTilt = pose === 'jump' ? Math.max(-0.18, Math.min(0.18, player.velocityX * 0.035)) : 0;
+  const idleTilt = pose === 'idle' ? Math.sin(elapsed * 0.002) * 0.025 : 0;
+  const facing = player.velocityX < -0.1 ? -1 : player.velocityX > 0.1 ? 1 : player.facing;
 
   ctx.save();
-  ctx.shadowColor = 'rgba(17, 15, 24, 0.55)';
-  ctx.shadowBlur = 7;
-  ctx.shadowOffsetY = 4;
-  ctx.fillStyle = '#d7e6ea';
+  ctx.translate(player.x + player.width / 2, player.y + player.height / 2 + idleBob + walkBounce);
+  ctx.scale(facing, 1);
+  ctx.rotate(jumpTilt + idleTilt);
+
+  // Soft shadow under the little explorer.
+  ctx.fillStyle = 'rgba(11, 10, 20, 0.32)';
   ctx.beginPath();
-  ctx.roundRect(x, y + 9, player.width, player.height - 9, 8, 8);
+  ctx.ellipse(0, 17, pose === 'jump' ? 8 : 10, 2.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const armLift = pose === 'jump' ? -8 : -1;
+  const armSwing = pose === 'walk' ? legSwing * 0.55 : 0;
+  ctx.fillStyle = '#82c6d2';
+  ctx.beginPath();
+  ctx.ellipse(-11, armLift - armSwing, 3.5, 5.5, -0.35, 0, Math.PI * 2);
+  ctx.ellipse(11, armLift + armSwing, 3.5, 5.5, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  const leftFootY = pose === 'jump' ? 12 : 13 + legSwing * 0.45;
+  const rightFootY = pose === 'jump' ? 12 : 13 - legSwing * 0.45;
+  const leftFootX = pose === 'walk' ? -9 + legSwing : -9;
+  const rightFootX = pose === 'walk' ? 2 - legSwing : 2;
+  ctx.fillStyle = '#55466e';
+  ctx.beginPath();
+  ctx.roundRect(leftFootX, leftFootY, 8, 5, 2, 2);
+  ctx.roundRect(rightFootX, rightFootY, 8, 5, 2, 2);
+  ctx.fill();
+
+  // A tiny glass-spirit cloak and its bright violet sash.
+  ctx.shadowColor = 'rgba(126, 202, 228, 0.32)';
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = '#9bd8df';
+  ctx.beginPath();
+  ctx.moveTo(-10, -5);
+  ctx.quadraticCurveTo(-13, 4, -10, 13);
+  ctx.quadraticCurveTo(0, 17, 10, 13);
+  ctx.quadraticCurveTo(13, 4, 10, -5);
+  ctx.quadraticCurveTo(0, -10, -10, -5);
   ctx.fill();
   ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
 
-  ctx.fillStyle = '#f2fbf6';
-  ctx.beginPath();
-  ctx.arc(x + 13, y + 10, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#493f5c';
-  const facing = player.velocityX < 0 ? -1 : 1;
-  ctx.beginPath();
-  ctx.arc(x + 14 + facing * 3, y + 10, 2, 0, Math.PI * 2);
-  ctx.fill();
   ctx.fillStyle = '#9b81d8';
-  ctx.fillRect(x + 4, y + 23, 18, 5);
+  ctx.beginPath();
+  ctx.roundRect(-10, 2, 20, 5, 2, 2);
+  ctx.fill();
+  ctx.fillStyle = '#d4c2ff';
+  ctx.beginPath();
+  ctx.moveTo(6, 4);
+  ctx.lineTo(13, 7);
+  ctx.lineTo(7, 9);
+  ctx.closePath();
+  ctx.fill();
+
+  // Rounded face, little eyes, and warm cheeks.
+  ctx.fillStyle = '#fff0d9';
+  ctx.beginPath();
+  ctx.arc(0, -9, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#403550';
+  ctx.beginPath();
+  ctx.arc(-3.6, -9, 1.25, 0, Math.PI * 2);
+  ctx.arc(3.6, -9, 1.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(232, 139, 151, 0.62)';
+  ctx.beginPath();
+  ctx.ellipse(-6, -5.5, 1.8, 1, 0, 0, Math.PI * 2);
+  ctx.ellipse(6, -5.5, 1.8, 1, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // A small crystal tucked into the explorer's hood.
+  ctx.fillStyle = '#b9f1ff';
+  ctx.beginPath();
+  ctx.moveTo(-2, -18);
+  ctx.lineTo(0, -24);
+  ctx.lineTo(3, -18);
+  ctx.lineTo(0, -15);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 }
 
@@ -303,24 +367,28 @@ function drawWinScreen() {
   ctx.fillText('Press Restart to play again', WIDTH / 2, HEIGHT / 2 + 60);
 }
 
-function movePlayer() {
+function movePlayer(frameScale) {
   if (won) return;
 
   const movingLeft = keys.has('ArrowLeft') || keys.has('a') || keys.has('A');
   const movingRight = keys.has('ArrowRight') || keys.has('d') || keys.has('D');
-  player.velocityX = (Number(movingRight) - Number(movingLeft)) * MOVE_SPEED;
+  const targetVelocityX = (Number(movingRight) - Number(movingLeft)) * MOVE_SPEED;
+  const easing = 1 - Math.pow(movingLeft || movingRight ? 0.76 : 0.82, frameScale);
+  player.velocityX += (targetVelocityX - player.velocityX) * easing;
+  if (!movingLeft && !movingRight && Math.abs(player.velocityX) < 0.04) player.velocityX = 0;
+  if (targetVelocityX !== 0) player.facing = Math.sign(targetVelocityX);
 
   if ((keys.has('ArrowUp') || keys.has('w') || keys.has('W') || keys.has(' ')) && player.grounded) {
     player.velocityY = JUMP_SPEED;
     player.grounded = false;
   }
 
-  player.x += player.velocityX;
+  player.x += player.velocityX * frameScale;
   player.x = Math.max(0, Math.min(WIDTH - player.width, player.x));
 
   const previousBottom = player.y + player.height;
-  player.velocityY += GRAVITY;
-  player.y += player.velocityY;
+  player.velocityY += GRAVITY * frameScale;
+  player.y += player.velocityY * frameScale;
   player.grounded = false;
 
   if (player.velocityY >= 0) {
@@ -378,7 +446,7 @@ function drawFrame(timestamp) {
   const delta = Math.min(timestamp - lastTime || 16, 32);
   lastTime = timestamp;
   elapsed += delta;
-  movePlayer();
+  movePlayer(delta / 16.667);
 
   drawBackground();
   drawPlatforms();
