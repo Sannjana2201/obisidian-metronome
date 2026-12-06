@@ -31,7 +31,7 @@
         </button>
       </div>
       <div class="canvas-wrap">
-        <canvas id="game-canvas" width="960" height="540" aria-label="Platform puzzle with a swinging crystal pendulum. Move with A and D, arrow keys, or touch controls. Jump with W, up, or space. Collect three shards and reach the glowing exit.">
+        <canvas id="game-canvas" width="960" height="540" aria-label="Platform puzzle with a swinging crystal pendulum. Move with A and D, arrow keys, or touch controls. Jump with W, up, or space. Press E to activate the pendulum track, then use its left and right buttons to slide the crystal. Collect three shards and reach the glowing exit.">
           Your browser does not support HTML Canvas.
         </canvas>
         <div class="game-message" id="game-message" role="status" aria-live="polite">
@@ -39,6 +39,20 @@
           <span id="message-text">Collect all 3 shards and find the exit.</span>
         </div>
       </div>
+      <section class="mechanism-panel" aria-label="Pendulum mechanism controls">
+        <div class="mechanism-copy">
+          <span class="mechanism-label">CRYSTAL CARRIAGE</span>
+          <p>Activate the track, then slide the swinging crystal.</p>
+        </div>
+        <div class="mechanism-actions">
+          <span class="mechanism-status" id="mechanism-status" aria-live="polite">Offline</span>
+          <button class="mechanism-button activate-button" id="mechanism-toggle" type="button" aria-pressed="false">
+            <span id="mechanism-toggle-label">Activate</span> <span class="key">E</span>
+          </button>
+          <button class="mechanism-button slide-button" type="button" data-slide="-1" aria-label="Slide pendulum left" disabled>←</button>
+          <button class="mechanism-button slide-button" type="button" data-slide="1" aria-label="Slide pendulum right" disabled>→</button>
+        </div>
+      </section>
       <div class="touch-controls" role="group" aria-label="Touch controls">
         <div class="direction-controls">
           <button class="touch-button" type="button" data-control="left" aria-label="Move left">←</button>

@@ -199,6 +199,99 @@ canvas {
   display: none;
 }
 
+.mechanism-panel {
+  display: flex;
+  min-height: 78px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 12px 22px;
+  border-top: 1px solid #2a2832;
+  background: linear-gradient(100deg, #1a1922, #1d1b27);
+}
+
+.mechanism-copy {
+  min-width: 0;
+}
+
+.mechanism-label {
+  color: #a9dff0;
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.13em;
+}
+
+.mechanism-copy p {
+  margin: 5px 0 0;
+  color: #aaa6b5;
+  font-size: 11px;
+}
+
+.mechanism-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.mechanism-status {
+  min-width: 48px;
+  color: #908b9c;
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.mechanism-status.is-active {
+  color: #8fe6fb;
+}
+
+.mechanism-button {
+  min-width: 38px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #44404f;
+  border-radius: 7px;
+  background: #25232e;
+  color: #ded8eb;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.mechanism-button:hover:not(:disabled),
+.mechanism-button:focus-visible {
+  border-color: #83cfe3;
+  outline: none;
+}
+
+.activate-button[aria-pressed="true"] {
+  border-color: #5da6b8;
+  background: #233942;
+  color: #c1f3fc;
+}
+
+.activate-button .key {
+  min-width: 17px;
+  height: 17px;
+  margin-left: 5px;
+  font-size: 9px;
+}
+
+.slide-button {
+  width: 38px;
+  padding: 0;
+  color: #9de8fa;
+  font-size: 19px;
+}
+
+.mechanism-button:disabled {
+  border-color: #34313c;
+  background: #201f27;
+  color: #625e6b;
+  cursor: not-allowed;
+}
+
 .touch-controls {
   display: none;
   align-items: center;
@@ -353,6 +446,37 @@ canvas {
     top: 9px;
     padding: 6px 10px;
     font-size: 10px;
+  }
+
+  .mechanism-panel {
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .mechanism-copy p {
+    max-width: 142px;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  .mechanism-actions {
+    gap: 5px;
+  }
+
+  .mechanism-status {
+    display: none;
+  }
+
+  .mechanism-button {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .slide-button {
+    width: 34px;
+    padding: 0;
+    font-size: 17px;
   }
 
   .game-footer {

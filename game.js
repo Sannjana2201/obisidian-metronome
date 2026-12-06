@@ -6,6 +6,10 @@ const message = document.querySelector('#game-message');
 const messageText = document.querySelector('#message-text');
 const restartButton = document.querySelector('#restart-button');
 const touchButtons = document.querySelectorAll('.touch-button');
+const mechanismToggle = document.querySelector('#mechanism-toggle');
+const mechanismToggleLabel = document.querySelector('#mechanism-toggle-label');
+const mechanismStatus = document.querySelector('#mechanism-status');
+const mechanismSlideButtons = document.querySelectorAll('[data-slide]');
 
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
@@ -32,7 +36,12 @@ const pendulum = {
   angularVelocity: 0.1,
   gravity: 1100,
   damping: 0.08,
+  trackMinX: 530,
+  trackMaxX: 720,
+  targetPivotX: 625,
 };
+
+let mechanismActive = false;
 
 const startingShards = [
   { x: 225, y: 365 },
@@ -57,8 +66,12 @@ let lastTime = 0;
 let elapsed = 0;
 
 function resetGame() {
+  mechanismActive = false;
+  pendulum.pivotX = 625;
+  pendulum.targetPivotX = 625;
   pendulum.angle = 0.58;
   pendulum.angularVelocity = 0.1;
+  updateMechanismControls();
   player = {
     x: 55,
     y: FLOOR_Y - 40,
@@ -83,6 +96,29 @@ function resetGame() {
   shardCountLabel.textContent = collectedShards;
   messageText.textContent = 'Collect all 3 shards and find the exit.';
   message.classList.remove('is-hidden');
+}
+
+function updateMechanismControls() {
+  mechanismToggle.setAttribute('aria-pressed', String(mechanismActive));
+  mechanismToggleLabel.textContent = mechanismActive ? 'Deactivate' : 'Activate';
+  mechanismStatus.textContent = mechanismActive ? 'Active' : 'Offline';
+  mechanismStatus.classList.toggle('is-active', mechanismActive);
+  mechanismSlideButtons.forEach((button) => {
+    button.disabled = !mechanismActive;
+  });
+}
+
+function setMechanismActive(active) {
+  mechanismActive = active;
+  updateMechanismControls();
+}
+
+function slidePendulum(direction) {
+  if (!mechanismActive) return;
+  pendulum.targetPivotX = Math.max(
+    pendulum.trackMinX,
+    Math.min(pendulum.trackMaxX, pendulum.targetPivotX + direction * 34),
+  );
 }
 
 function drawBackground() {
@@ -296,6 +332,12 @@ function updatePlatforms() {
 }
 
 function updatePendulum(delta) {
+  const slideEase = 1 - Math.exp(-delta / 120);
+  pendulum.pivotX += (pendulum.targetPivotX - pendulum.pivotX) * slideEase;
+  if (Math.abs(pendulum.targetPivotX - pendulum.pivotX) < 0.05) {
+    pendulum.pivotX = pendulum.targetPivotX;
+  }
+
   const steps = Math.max(1, Math.ceil(delta / 16.667));
   const step = delta / 1000 / steps;
 
@@ -312,6 +354,36 @@ function drawPendulum() {
   const weightY = pendulum.pivotY + Math.cos(pendulum.angle) * pendulum.length;
 
   ctx.save();
+  ctx.lineCap = 'round';
+  ctx.shadowColor = '#77dfff';
+  ctx.shadowBlur = mechanismActive ? 13 : 7;
+  ctx.strokeStyle = mechanismActive ? 'rgba(110, 229, 255, 0.9)' : 'rgba(110, 195, 220, 0.58)';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(pendulum.trackMinX, pendulum.pivotY - 18);
+  ctx.lineTo(pendulum.trackMaxX, pendulum.pivotY - 18);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(223, 249, 255, 0.72)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pendulum.trackMinX, pendulum.pivotY - 20);
+  ctx.lineTo(pendulum.trackMaxX, pendulum.pivotY - 20);
+  ctx.stroke();
+
+  ctx.fillStyle = '#786b91';
+  ctx.fillRect(pendulum.trackMinX - 6, pendulum.pivotY - 24, 6, 12);
+  ctx.fillRect(pendulum.trackMaxX, pendulum.pivotY - 24, 6, 12);
+  ctx.fillStyle = mechanismActive ? '#a5f2ff' : '#b7a1e5';
+  ctx.beginPath();
+  ctx.roundRect(pendulum.pivotX - 15, pendulum.pivotY - 24, 30, 12, 4, 4);
+  ctx.fill();
+  ctx.fillStyle = '#5c4c74';
+  ctx.beginPath();
+  ctx.arc(pendulum.pivotX - 8, pendulum.pivotY - 12, 3, 0, Math.PI * 2);
+  ctx.arc(pendulum.pivotX + 8, pendulum.pivotY - 12, 3, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.lineCap = 'round';
   ctx.shadowColor = '#79dcff';
   ctx.shadowBlur = 13;
@@ -650,6 +722,10 @@ function drawFrame(timestamp) {
 }
 
 window.addEventListener('keydown', (event) => {
+  if (event.key.toLowerCase() === 'e' && !event.repeat) {
+    setMechanismActive(!mechanismActive);
+    return;
+  }
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', ' '].includes(event.key)) event.preventDefault();
   keys.add(event.key);
 });
@@ -677,6 +753,11 @@ touchButtons.forEach((button) => {
   button.addEventListener('pointerup', release);
   button.addEventListener('pointercancel', release);
   button.addEventListener('lostpointercapture', release);
+});
+
+mechanismToggle.addEventListener('click', () => setMechanismActive(!mechanismActive));
+mechanismSlideButtons.forEach((button) => {
+  button.addEventListener('click', () => slidePendulum(Number(button.dataset.slide)));
 });
 
 restartButton.addEventListener('click', resetGame);
