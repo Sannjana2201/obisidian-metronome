@@ -62,6 +62,7 @@ function resetGame() {
   platforms.forEach((platform) => {
     if (!platform.moving) return;
     platform.x = platform.baseX;
+    platform.previousX = platform.baseX;
     platform.deltaX = 0;
   });
   shards = startingShards.map((shard) => ({ ...shard, collected: false }));
@@ -276,9 +277,31 @@ function updatePlatforms() {
     if (!platform.moving) return;
 
     const previousX = platform.x;
+    platform.previousX = previousX;
     platform.x = platform.baseX + Math.sin(elapsed * platform.speed + platform.phase) * platform.travel;
     platform.deltaX = platform.x - previousX;
   });
+}
+
+function findLandingPlatform(previousX, previousBottom, currentX, currentBottom) {
+  const fallDistance = currentBottom - previousBottom;
+  if (fallDistance <= 0) return null;
+
+  return platforms.reduce((nearest, platform) => {
+    const crossedTop = previousBottom <= platform.y && currentBottom >= platform.y;
+    if (!crossedTop) return nearest;
+
+    const impactTime = (platform.y - previousBottom) / fallDistance;
+    const platformStartX = platform.previousX === undefined ? platform.x : platform.previousX;
+    const playerAtImpactX = previousX + (currentX - previousX) * impactTime;
+    const platformAtImpactX = platformStartX + (platform.x - platformStartX) * impactTime;
+    const overlapsAtImpact = playerAtImpactX + player.width > platformAtImpactX
+      && playerAtImpactX < platformAtImpactX + platform.width;
+    const overlapsAtEnd = currentX + player.width > platform.x && currentX < platform.x + platform.width;
+
+    if (!overlapsAtImpact || !overlapsAtEnd) return nearest;
+    return !nearest || platform.y < nearest.y ? platform : nearest;
+  }, null);
 }
 
 function drawShard(shard, index) {
@@ -433,6 +456,7 @@ function drawWinScreen() {
 function movePlayer(frameScale) {
   if (won) return;
 
+  const previousX = player.x;
   if (player.grounded && player.platform && player.platform.moving) {
     player.x += player.platform.deltaX;
   }
@@ -464,12 +488,7 @@ function movePlayer(frameScale) {
 
   if (player.velocityY >= 0) {
     const currentBottom = player.y + player.height;
-    const landingPlatform = platforms.reduce((nearest, platform) => {
-      const overlapsPlatform = player.x + player.width > platform.x && player.x < platform.x + platform.width;
-      const crossedTop = previousBottom <= platform.y && currentBottom >= platform.y;
-      if (!overlapsPlatform || !crossedTop) return nearest;
-      return !nearest || platform.y < nearest.y ? platform : nearest;
-    }, null);
+    const landingPlatform = findLandingPlatform(previousX, previousBottom, player.x, currentBottom);
 
     if (landingPlatform) {
       player.y = landingPlatform.y - player.height;
