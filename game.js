@@ -24,8 +24,8 @@ const platforms = [
   { x: 365, y: 335, width: 135, height: 18 },
   { x: 545, y: 400, width: 145, height: 18 },
   { x: 715, y: 315, width: 130, height: 18 },
-  { x: 430, y: 430, width: 90, height: 16, moving: true, baseX: 430, travel: 40, speed: 0.001, phase: 0.7 },
-  { x: 805, y: 240, width: 92, height: 16, moving: true, baseX: 805, travel: 30, speed: 0.0013, phase: 2.1 },
+  { x: 430, y: 430, width: 90, height: 16, moving: true, baseX: 430, travel: 40, speed: 0.0008, phase: 0.7 },
+  { x: 805, y: 240, width: 92, height: 16, moving: true, baseX: 805, travel: 30, speed: 0.0015, phase: 2.1 },
 ];
 
 const pendulum = {
@@ -86,8 +86,8 @@ function resetGame() {
   };
   platforms.forEach((platform) => {
     if (!platform.moving) return;
-    platform.x = platform.baseX;
-    platform.previousX = platform.baseX;
+    platform.x = platform.baseX + Math.sin(elapsed * platform.speed + platform.phase) * platform.travel;
+    platform.previousX = platform.x;
     platform.deltaX = 0;
   });
   shards = startingShards.map((shard) => ({ ...shard, collected: false }));
@@ -261,6 +261,29 @@ function drawPlatforms() {
       ctx.fillStyle = '#a58dc0';
       ctx.fillRect(platform.x, platform.y, platform.width, 3);
       return;
+    }
+
+    if (platform.moving) {
+      const trackStart = platform.baseX - platform.travel;
+      const trackEnd = platform.baseX + platform.travel + platform.width;
+      const trackY = platform.y + platform.height + 7;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(116, 218, 243, 0.34)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(trackStart, trackY);
+      ctx.lineTo(trackEnd, trackY);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(161, 230, 246, 0.65)';
+      ctx.lineWidth = 1;
+      [trackStart, trackEnd].forEach((x) => {
+        ctx.beginPath();
+        ctx.moveTo(x, trackY - 4);
+        ctx.lineTo(x, trackY + 4);
+        ctx.stroke();
+      });
+      ctx.restore();
     }
 
     const accent = platform.moving ? '#7ce8ff' : '#c3a9ff';
